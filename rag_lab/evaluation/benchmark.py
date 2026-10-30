@@ -12,15 +12,9 @@ from rag_lab.evaluation.judge import evaluate_row
 from rag_lab.evaluation.identity import row_fingerprint, RUBRIC_VERSION
 from rag_lab.utils import append_jsonl
 from rag_lab.llms.gpt_adapter import InferenceError
+from rag_lab.core.outcomes import answered
 
-def read_jsonl(path):
-    if not Path(path).exists(): return []
-    rows=[]
-    for line in Path(path).read_text().splitlines():
-        if line.strip():
-            try: rows.append(json.loads(line))
-            except json.JSONDecodeError: continue
-    return rows
+from rag_lab.evaluation.jsonl_io import read_jsonl
 
 RETRIEVAL_VERSION = "retrieval-metrics-v2"
 
@@ -35,7 +29,7 @@ def benchmark(input_path, output_path, mode, registry=None):
     }
     successful = 0
     for row in read_jsonl(input_path):
-        if not row.get("answer") or not row.get("contexts"): continue  # no GPT judging on missing evidence
+        if not answered(row): continue
         signature=row_fingerprint(row)
         key=(row.get("strategy"),row.get("backend"),row.get("id"),
              RUBRIC_VERSION if mode=="judge" else RETRIEVAL_VERSION, signature)

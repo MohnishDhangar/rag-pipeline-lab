@@ -1,0 +1,93 @@
+{
+  "schema": "reference-review-v1",
+  "dataset_sha256": "bf4fc11ebed81a7b54aa9efb888dfe7b49db1da5288d9661c442d34a5c6652ed",
+  "corpus_sha256": "5aadfa1ff32a0c4804be01a3c43eede9ed3780bd9170a34e5703378c7f2bb495",
+  "reviewer": "",
+  "reviewed_at": "",
+  "questions": [
+    {
+      "id": "np_fno_kernel",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_fno_resolution",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_deeponet_inputs",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_deeponet_errors",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_pino_resolutions",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_pino_finetune",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_mp_pde_pushforward",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_mp_pde_bundling",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_pinn_grad_failure",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_pinn_grad_weighting",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_cross_operators",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    },
+    {
+      "id": "np_cross_optimization",
+      "reference_correct": null,
+      "evidence_sufficient": null,
+      "question_unambiguous": null,
+      "notes": ""
+    }
+  ]
+}

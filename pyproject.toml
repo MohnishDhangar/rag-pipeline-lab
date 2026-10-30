@@ -20,10 +20,12 @@ rag = [
     "langchain-google-genai",
     "langchain-chroma",
     "pypdf",
+    "python-dotenv>=1",
     "scikit-learn>=1.3",
     "joblib>=1.3",
 ]
 colbert = ["pylate"]
+local_dense = ["sentence-transformers>=3"]
 dashboard = ["streamlit>=1.38", "pandas>=2"]
 evaluation = ["ragas"]
 dev = ["pytest>=8", "scikit-learn>=1.3", "joblib>=1.3"]

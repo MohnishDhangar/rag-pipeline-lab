@@ -1,0 +1,63 @@
+{
+  "purpose": "exploratory_actual_execution_comparison",
+  "human_reference_reviewed": false,
+  "index_identity": "legacy_unverified",
+  "objective": {
+    "lambda_calls": 0.025,
+    "lambda_seconds": 0,
+    "abstention_quality": 0
+  },
+  "arms": {
+    "dense:naive": {
+      "n": 30,
+      "answer_rate": 1,
+      "quality_including_abstention": 0.9256666666666666,
+      "mean_utility": 0.9006666666666666,
+      "p50_latency_ms": 9083.83,
+      "p95_latency_ms": 22215.592499999988,
+      "mean_gpt_calls": 1,
+      "route_counts": {
+        "dense:naive": 30
+      }
+    },
+    "colbert:naive": {
+      "n": 30,
+      "answer_rate": 1,
+      "quality_including_abstention": 0.916,
+      "mean_utility": 0.891,
+      "p50_latency_ms": 7933.264999999999,
+      "p95_latency_ms": 9620.606499999998,
+      "mean_gpt_calls": 1,
+      "route_counts": {
+        "colbert:naive": 30
+      }
+    },
+    "dense:crag": {
+      "n": 30,
+      "answer_rate": 0.9333333333333333,
+      "quality_including_abstention": 0.791,
+      "mean_utility": 0.7384999999999999,
+      "p50_latency_ms": 22569.824999999997,
+      "p95_latency_ms": 38941.702999999994,
+      "mean_gpt_calls": 2.1,
+      "route_counts": {
+        "dense:crag": 30
+      }
+    },
+    "colbert:crag": {
+      "n": 30,
+      "answer_rate": 0.9666666666666667,
+      "quality_including_abstention": 0.8236666666666667,
+      "mean_utility": 0.7695,
+      "p50_latency_ms": 22200.705,
+      "p95_latency_ms": 36914.731,
+      "mean_gpt_calls": 2.1666666666666665,
+      "route_counts": {
+        "colbert:crag": 30
+      }
+    }
+  },
+  "best_fixed_arm_on_this_sample": "dense:naive",
+  "oracle_mean_utility": 0.9321666666666666,
+  "limitations": "Bootstrap intervals resample questions, not papers; references and model judgments require independent review. Best fixed and oracle are descriptive hindsight baselines."
+}

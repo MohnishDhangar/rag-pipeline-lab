@@ -1,171 +1,139 @@
-"""Resumable GPT-only generation across existing RAG strategies and backends.
-
-Requires already-built local Chroma and/or PyLate indexes, and GOOGLE_API_KEY
-for Gemini query embeddings. Run after ChatGPT OAuth login and models selection.
-"""
-import argparse, json, os
+"""Manifest-bound generation using the same pipelines as the dashboard."""
+import argparse
+import json
+import os
 from pathlib import Path
 
 from rag_lab.llms.gpt_adapter import build_chat_model, InferenceError
 from rag_lab.utils import append_jsonl
-from rag_lab.evaluation.benchmark import read_jsonl
+from rag_lab.evaluation.jsonl_io import read_jsonl
 from rag_lab.knowledge.paper_registry import PaperRegistry
-from rag_lab.retrieval.provenance import ProvenanceStore
-from rag_lab.retrieval.adaptive_store import AdaptiveRetrievalStore
-from rag_lab.retrieval.query_router import classify_question, VERSION as ROUTER_VERSION
-from rag_lab.routing.controller_v2 import VERSION as CONTROLLER_V2_VERSION
 from rag_lab.retrieval.backend_factory import create_backend
+from rag_lab.retrieval.query_router import classify_question
+from rag_lab.core.factory import make_strategy, build_pipeline, STRATEGIES, ALIASES
+from rag_lab.core.outcomes import answered, status
+from rag_lab.evaluation.experiment import manifest, bind, digest
 
-
-def make_strategy(name, backend, llm, registry=None, *, crag_max_grades=2, crag_pool_k=28):
-    from rag_lab.strategies.naive import NaiveStrategy
-    from rag_lab.strategies.multi_query import MultiQueryStrategy
-    from rag_lab.strategies.rag_fusion import RagFusionStrategy
-    from rag_lab.strategies.hyde import HydeStrategy
-    from rag_lab.strategies.step_back import StepBackStrategy
-    from rag_lab.strategies.decomposition import DecompositionStrategy
-    from rag_lab.strategies.adaptive import AdaptiveNaiveStrategy
-    from rag_lab.strategies.crag import CRAGStrategy
-    if name == "crag":
-        return CRAGStrategy(backend,llm,registry=registry,
-                            max_grades=crag_max_grades,pool_k=crag_pool_k)
-    registry=dict(naive=NaiveStrategy,multi_query=MultiQueryStrategy,
-                  rag_fusion=RagFusionStrategy,hyde=HydeStrategy,
-                  step_back=StepBackStrategy,decomposition=DecompositionStrategy,
-                  adaptive=AdaptiveNaiveStrategy)
-    return registry[name](backend,llm=llm)
 
 def usable_generation(row):
-    # An explicitly recorded CRAG abstention is a valid experimental outcome,
-    # not a generation failure. It MUST remain counted on resumed runs.
-    if row.get("generation_status") == "abstained":
-        trace=(row.get("trace") or {}).get("crag") or {}
-        return (row.get("strategy") == "crag"
-                and trace.get("action") == "abstain"
-                and row.get("answer") == "Insufficient retrieved evidence to answer this question.")
-    return bool(row.get("answer") and row.get("contexts")
-                and row.get("answer") != "Insufficient retrieved evidence to answer this question.")
+    return status(row) == "abstained" or answered(row)
 
 
 def generate(root, results, strategies, backends, model=None, limit=None, graph_path=None,
              verify_on_warning=False, chroma_path=None, chroma_collection=None,
              adaptive_k=4, adaptive_fetch_k=20, adaptive_lambda=.5, ids=None,
              crag_max_grades=2, crag_pool_k=28, controller_grader_budget=1,
-             controller_require_colbert=False, eval_set=None):
-    if "adaptive_v2" in strategies and (list(backends)!=["dense"] or graph_path):
-        raise ValueError("adaptive_v2 runs once under --backends dense without graph")
-    if crag_max_grades not in (1,2) or controller_grader_budget not in (0,1,2):
+             controller_require_colbert=False, eval_set=None, router_model=None,
+             registry_path=None, frozen_eval=None):
+    root, results = Path(root), Path(results)
+    strategies, backends = list(strategies), list(backends)
+    if not strategies or not backends or len(set(strategies)) != len(strategies) or len(set(backends)) != len(backends):
+        raise ValueError("Specify nonempty, distinct strategies and backends")
+    canonical = [ALIASES.get(n, n) for n in strategies]
+    if len(set(canonical)) != len(canonical) or any(n not in STRATEGIES for n in canonical):
+        raise ValueError("Unknown strategy or duplicate strategy aliases")
+    if any(n in ('dense_mmr', 'heuristic_controller') for n in canonical) and (backends != ['dense'] or graph_path):
+        raise ValueError("Adaptive retrieval/controllers require plain dense backend")
+    if crag_max_grades not in (1, 2) or controller_grader_budget not in (0, 1, 2):
         raise ValueError("CRAG grades must be 1-2; controller budget must be 0-2")
-    eval_path=Path(eval_set) if eval_set is not None else root/"eval"/"eval_set.json"
-    dataset=json.loads(eval_path.read_text(encoding="utf-8"))
-    questions=dataset["questions"]
-    registry = PaperRegistry.from_eval(dataset)
+    if crag_pool_k < 4 or adaptive_k < 1 or adaptive_fetch_k < adaptive_k or not 0 <= adaptive_lambda <= 1:
+        raise ValueError("Invalid retrieval budget")
+    if router_model is not None and not Path(router_model).is_file():
+        raise FileNotFoundError(router_model)
+    eval_path = Path(eval_set) if eval_set is not None else root/'eval/eval_set.json'
+    dataset = json.loads(eval_path.read_text(encoding='utf-8'))
+    if frozen_eval:
+        frozen=json.loads(Path(frozen_eval).read_text())
+        if (frozen.get('schema')!='frozen-evaluation-v1' or not frozen.get('review_declaration')
+                or frozen.get('canonical_sha256')!=digest(dataset)):
+            raise ValueError('Frozen evaluation hash or review declaration does not match dataset')
+    questions = dataset['questions']
+    if len({q['id'] for q in questions}) != len(questions):
+        raise ValueError("Duplicate dataset question IDs")
+    registry_file = Path(registry_path) if registry_path else root/'config/papers.json'
+    registry_data = json.loads(registry_file.read_text()) if registry_file.exists() else dataset['metadata']['papers']
+    if registry_path and not registry_file.exists():
+        raise FileNotFoundError(registry_file)
+    registry = PaperRegistry(registry_data)
     if ids is not None:
-        requested=set(ids)
-        unknown=requested-{q["id"] for q in questions}
+        requested = set(ids)
+        unknown = requested - {q['id'] for q in questions}
         if unknown:
             raise ValueError(f"Unknown evaluation IDs: {sorted(unknown)}")
-        questions=[q for q in questions if q["id"] in requested]
-    if limit is not None: questions=questions[:limit]
-    adaptive_config = {"k": adaptive_k, "fetch_k": adaptive_fetch_k,
-                       "lambda_mult": adaptive_lambda, "router_version": ROUTER_VERSION}
-    config_key = lambda name, row: (
-        json.dumps(row.get("retrieval_config"), sort_keys=True)
-        if name in ("adaptive","crag","adaptive_v2") else None
-    )
-    crag_config={"version":"closed-corpus-crag-v5",
-                 "max_grades":crag_max_grades,"pool_k":crag_pool_k}
-    controller_config={"version":CONTROLLER_V2_VERSION,
-                       "max_grader_calls":controller_grader_budget,
-                       "crag_pool_k":crag_pool_k,
-                       "require_colbert":controller_require_colbert}
-    done = {(r.get("strategy"), r.get("backend"), r.get("id"),
-             config_key(r.get("strategy"), r))
-            for r in read_jsonl(results) if usable_generation(r)}
-    llm=build_chat_model(model=model)
-    count=0
+        questions = [q for q in questions if q['id'] in requested]
+    if limit is not None:
+        if limit < 1:
+            raise ValueError("limit must be positive")
+        questions = questions[:limit]
+    if not questions:
+        raise ValueError("No evaluation questions selected")
+    from rag_lab.core.settings import index_locations,require_aligned_indexes
+    _,colbert_root=index_locations(root,chroma_path)
+    if set(backends)=={'dense','colbert'} or (
+        'heuristic_controller' in canonical and (colbert_root/'data/colbert_index').exists()
+    ):
+        require_aligned_indexes(root,chroma_path)
+    llm = build_chat_model(model=model)
+    dense_path,_=index_locations(root,chroma_path)
+    config = dict(strategies=strategies, backends=backends, model=model or llm.model_name,
+                  question_ids=[q['id'] for q in questions],
+                  registry_sha256=digest(registry_data),
+                  chroma_path=str(dense_path),
+                  chroma_collection=chroma_collection or os.environ.get('RAG_CHROMA_COLLECTION', 'langchain'),
+                  graph_path=str(Path(graph_path).resolve()) if graph_path else None,
+                  router_model=str(Path(router_model).resolve()) if router_model else None,
+                  verify_on_warning=verify_on_warning, adaptive_k=adaptive_k,
+                  adaptive_fetch_k=adaptive_fetch_k, adaptive_lambda=adaptive_lambda,
+                  crag_max_grades=crag_max_grades, crag_pool_k=crag_pool_k,
+                  controller_grader_budget=controller_grader_budget,
+                  controller_require_colbert=controller_require_colbert,
+                  response_cache_enabled=bool(os.environ.get('RAG_GPT_CACHE')))
+    config['frozen_eval_sha256']=digest(json.loads(Path(frozen_eval).read_text())) if frozen_eval else None
+    experiment=manifest(root, dataset, config)
+    experiment_id = bind(results, experiment)
+    corpus_id=digest({'artifacts':{k:v for k,v in experiment['artifacts'].items() if k!='router_model'},
+                      'registry':config['registry_sha256']})
+    done = set()
+    for row in read_jsonl(results):
+        if row.get('experiment_id') != experiment_id:
+            raise ValueError("Checkpoint row belongs to another experiment")
+        key = (row['strategy'], row['backend'], row['id'])
+        if key in done:
+            raise ValueError(f"Duplicate checkpoint row: {key}")
+        if not usable_generation(row):
+            raise ValueError("Invalid checkpoint outcome; use a new output filename")
+        done.add(key)
+    count = 0
     for backend_name in backends:
-        store=create_backend(backend_name,root,chroma_path,chroma_collection)
-        if graph_path:
-            from rag_lab.retrieval.evidence_augmented import EvidenceAugmentedVectorStore
-            from rag_lab.knowledge.evidence_graph import EvidenceGraph
-            store=EvidenceAugmentedVectorStore(store,EvidenceGraph.load(graph_path))
-        # Annotate sources BEFORE GPT; registry never sees question labels.
-        raw_store = store
-        store = ProvenanceStore(raw_store, registry)
-        backend_key=backend_name+"+graph" if graph_path else backend_name
+        backend_key = backend_name + '+graph' if graph_path else backend_name
+        if all((n, backend_key, q['id']) in done for n in strategies for q in questions):
+            continue
+        raw_store = create_backend(backend_name, root, chroma_path, chroma_collection)
         for name in strategies:
-            selected = store
-            if name == "adaptive":
-                if backend_name != "dense" or graph_path:
-                    raise ValueError("Adaptive retrieval currently requires the plain dense Chroma backend")
-                selected = ProvenanceStore(
-                    AdaptiveRetrievalStore(raw_store, k=adaptive_k,
-                                           fetch_k=adaptive_fetch_k,
-                                           lambda_mult=adaptive_lambda), registry)
-            config=(adaptive_config if name=="adaptive"
-                    else crag_config if name=="crag"
-                    else controller_config if name=="adaptive_v2"
-                    else None)
-            if name=="adaptive_v2":
-                from rag_lab.strategies.adaptive_v2 import AdaptiveV2Strategy
-                pools={"dense":store}
-                folder=root/"data"/"colbert_index"
-                if folder.is_dir() and any(folder.iterdir()):
-                    # If index exists but is corrupt, fail loudly instead of
-                    # silently using a different arm of the experiment.
-                    pools["colbert"]=ProvenanceStore(create_backend("colbert",root),registry)
-                elif controller_require_colbert:
-                    raise FileNotFoundError("adaptive_v2 requires ColBERT index in data/colbert_index")
-                strategy=AdaptiveV2Strategy(
-                    pools,llm,registry,max_grader_calls=controller_grader_budget,
-                    crag_pool_k=crag_pool_k)
-                config={**controller_config,"colbert_available":"colbert" in pools}
-            else:
-                strategy=make_strategy(name,selected,llm,registry,
-                                       crag_max_grades=crag_max_grades,
-                                       crag_pool_k=crag_pool_k)
+            pipeline = build_pipeline(name, raw_store, llm, registry, root=root, backend=backend_name,
+                                      graph_path=graph_path, verify_on_warning=verify_on_warning,
+                                      adaptive_k=adaptive_k, adaptive_fetch_k=adaptive_fetch_k,
+                                      adaptive_lambda=adaptive_lambda, crag_max_grades=crag_max_grades,
+                                      crag_pool_k=crag_pool_k, controller_grader_budget=controller_grader_budget,
+                                      controller_require_colbert=controller_require_colbert,
+                                      router_model=router_model, backend_loader=create_backend)
             for q in questions:
-                key=(name,backend_key,q["id"],
-                     json.dumps(config,sort_keys=True) if config is not None else None)
-                if key in done: continue
-                try:
-                    from rag_lab.core.pipeline import EvidenceAwarePipeline
-                    # Do not feed the gold question_type to the runtime pipeline.
-                    predicted = classify_question(q["question"])
-                    result=EvidenceAwarePipeline(strategy,verify_on_warning=verify_on_warning).run_with_trace(
-                        q["question"],cross_document=predicted.question_type=="cross_document"
-                    )
-                    # Deliberate CRAG abstention is part of the experiment.
-                    # Save it, count it, and continue to all remaining arms.
-                    crag_trace=(result.trace or {}).get("crag") or {}
-                    abstained=(name=="crag" and crag_trace.get("action")=="abstain"
-                               and result.answer ==
-                               "Insufficient retrieved evidence to answer this question.")
-                    if not result.contexts and not abstained:
-                        print(f"Stopping: {backend_key}/{name}/{q['id']} retrieved no evidence. "
-                              "No successful result will be recorded.")
-                        return count
-                    # Every strategy now sees canonical passage metadata before GPT.
-                    unresolved=sum(not src.get("paper_id") for src in result.sources)
-                    if unresolved:
-                        print(f"WARNING: {unresolved} source chunks have unresolved paper IDs "
-                              f"for {q['id']}; strict retrieval scores will be unscored.")
-                    row={**result.to_dict(), "id":q["id"],
-                         "strategy":name,"backend":backend_key,
-                         "question_type":q.get("question_type"),
-                         "ground_truth":q.get("ground_truth"),
-                         "source_documents":q.get("source_documents"),
-                         "model":model or llm.model_name,
-                         "runtime_question_type":predicted.question_type,
-                         "generation_status":"abstained" if abstained else "answered",
-                         **({"retrieval_config":config} if config is not None else {})}
-                    append_jsonl(results,row)
-                    done.add(key)
-                    count+=1
-                except (InferenceError, ConnectionError, TimeoutError) as exc:
-                    print("Inference stopped without marking this row complete:",exc)
-                    return count
+                key = (name, backend_key, q['id'])
+                if key in done:
+                    continue
+                # Runtime receives question text only; labels are attached after inference.
+                predicted = classify_question(q['question'])
+                result = pipeline.run_with_trace(q['question'])
+                row = {**result.to_dict(), 'id': q['id'], 'strategy': name, 'backend': backend_key,
+                       'question_type': q.get('question_type'), 'ground_truth': q.get('ground_truth'),
+                       'source_documents': q.get('source_documents'), 'model': config['model'],
+                       'runtime_question_type': predicted.question_type,
+                       'experiment_id': experiment_id, 'corpus_id':corpus_id,
+                       'index_fingerprints':{k:v for k,v in experiment['artifacts'].items() if k!='router_model'},
+                       'retrieval_config': config}
+                append_jsonl(results, row)
+                done.add(key)
+                count += 1
     return count
 
 def main():
@@ -175,6 +143,9 @@ def main():
     p.add_argument("--eval-set",type=Path,default=None,
                    help="JSON evaluation split; default eval/eval_set.json")
     p.add_argument("--model")
+    p.add_argument("--router-model",type=Path)
+    p.add_argument("--registry",type=Path,help="Corpus paper registry, independent of evaluation labels")
+    p.add_argument("--frozen-eval",type=Path,help="Verify a reviewed evaluation freeze before inference")
     p.add_argument("--strategies",nargs="+",default=["naive","multi_query","rag_fusion","hyde","step_back","decomposition"])
     p.add_argument("--backends",nargs="+",default=["dense"],choices=["dense","colbert"])
     p.add_argument("--limit",type=int)
@@ -199,6 +170,6 @@ def main():
                                 a.adaptive_k,a.adaptive_fetch_k,a.adaptive_lambda,a.ids,
                                 a.crag_max_grades,a.crag_pool_k,
                                 a.controller_grader_budget,a.controller_require_colbert,
-                                a.eval_set))
+                                a.eval_set, a.router_model, a.registry, a.frozen_eval))
 
 if __name__=="__main__": main()

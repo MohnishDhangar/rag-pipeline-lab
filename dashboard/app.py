@@ -18,36 +18,34 @@ tab_live,tab_results,tab_sources=st.tabs(["Ask research questions","Benchmark ex
 with tab_live:
     st.write("Uses local OAuth credentials and your selected ChatGPT account model.")
     q=st.text_area("Scientific question",placeholder="Compare PINNs and MeshGraphNets...")
-    backend=st.selectbox("Retrieval backend",["dense","colbert"])
-    strategy=st.selectbox("Strategy",["adaptive","naive","multi_query","rag_fusion",
-                                     "hyde","step_back","decomposition"])
-    use_graph=st.checkbox("Augment retrieval with scientific evidence graph",value=False)
+    from rag_lab.core.factory import STRATEGIES
+    strategy=st.selectbox("Strategy",STRATEGIES)
+    controller=strategy in ('dense_mmr','heuristic_controller')
+    backend=st.selectbox("Retrieval backend",['dense'] if controller else ['dense','colbert'])
+    grader_budget=st.slider("Controller grading budget",0,2,1)
+    use_graph=st.checkbox("Augment retrieval with scientific evidence graph",value=False,disabled=controller)
+    if controller:
+        use_graph=False
+    if strategy=='learned_router' and not Path('data/adaptive_router.joblib').exists():
+        st.caption('No trained router is installed. This selection currently uses naive retrieval.')
     verify_flag=st.checkbox("GPT verify answers with uncertain evidence (extra inference)",value=False)
     if st.button("Generate answer",disabled=not q.strip()):
         try:
-            from rag_lab.evaluation.generate import create_backend, make_strategy
+            from rag_lab.core.factory import create_backend, build_pipeline
             from rag_lab.llms.gpt_adapter import build_chat_model
-            from rag_lab.routing.adaptive_router import AdaptiveRouter
+            from rag_lab.knowledge.paper_registry import PaperRegistry
             import os
             model=os.environ.get("RAG_GPT_MODEL")
             if not model: raise ValueError("Set RAG_GPT_MODEL after OAuth model discovery")
+            registry=PaperRegistry(json.loads(Path("config/papers.json").read_text()))
             store=create_backend(backend,Path("."))
-            if use_graph:
-                from rag_lab.retrieval.evidence_augmented import EvidenceAugmentedVectorStore
-                from rag_lab.knowledge.evidence_graph import EvidenceGraph
-                store=EvidenceAugmentedVectorStore(store,EvidenceGraph.load("data/evidence_graph.json"))
-            llm=build_chat_model(model=model)
-            if strategy=="adaptive":
-                names=["naive","multi_query","rag_fusion","hyde","step_back","decomposition"]
-                alternatives={n:make_strategy(n,store,llm) for n in names}
-                path=Path("data/adaptive_router.joblib")
-                runner=AdaptiveRouter(alternatives,path if path.exists() else None)
-            else:
-                runner=make_strategy(strategy,store,llm)
-            from rag_lab.core.pipeline import EvidenceAwarePipeline
-            result=EvidenceAwarePipeline(runner,verify_on_warning=verify_flag).run_with_trace(
-                q,cross_document=("compare" in q.lower() or "contrast" in q.lower())
-            )
+            path=Path("data/adaptive_router.joblib")
+            pipeline=build_pipeline(
+                strategy,store,build_chat_model(model=model),registry,
+                backend=backend,graph_path="data/evidence_graph.json" if use_graph else None,
+                verify_on_warning=verify_flag,controller_grader_budget=grader_budget,
+                router_model=path if strategy=="learned_router" and path.exists() else None)
+            result=pipeline.run_with_trace(q)
             st.session_state["current_result"]=result.to_dict()
         except Exception as exc:
             st.error(type(exc).__name__+": "+str(exc))
@@ -57,6 +55,7 @@ with tab_live:
         st.write(result["answer"])
         st.caption("Selected strategy: "+str(result.get("trace",{}).get("selected_route",result["strategy"])))
         st.write("Latency (ms):",result["latency_ms"])
+        st.write("Outcome:",result.get('generation_status','historical'))
         st.write("Reliability:",result.get("trace",{}).get("reliability"))
         with st.expander("Retrieved source evidence"):
             for src,context in zip(result["sources"],result["contexts"]):

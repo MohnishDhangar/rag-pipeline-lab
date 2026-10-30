@@ -13,6 +13,7 @@ env/
 # Credentials
 .env
 .env.*
+/Gemini-api.txt
 *.pem
 *.key
 .credentials*

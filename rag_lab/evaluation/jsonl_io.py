@@ -7,12 +7,12 @@ def read_jsonl(path):
     if not Path(path).exists():
         return []
     rows=[]
-    for line in Path(path).read_text(encoding="utf-8").splitlines():
+    for number,line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(),1):
         if line.strip():
             try:
                 rows.append(json.loads(line))
-            except json.JSONDecodeError:
-                # Match the legacy checkpoint reader, which tolerates
-                # a partially written record at the end of an interrupted run.
-                continue
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"Malformed JSONL at {path}:{number}; repair the interrupted record before resuming") from exc
+            if not isinstance(rows[-1],dict):
+                raise ValueError(f"Expected JSON object at {path}:{number}")
     return rows

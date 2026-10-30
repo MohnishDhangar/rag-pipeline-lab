@@ -53,11 +53,18 @@ class ColBERTVectorStoreShim:
             if not self.index_folder.is_dir() or not any(self.index_folder.iterdir()):
                 raise FileNotFoundError(f"Missing ColBERT index: {self.index_folder}")
             try:
+                import torch
+                torch.set_num_threads(min(torch.get_num_threads(), 2))
+                try:
+                    torch.set_num_interop_threads(1)
+                except RuntimeError:
+                    pass
                 from pylate import indexes, models, retrieve
             except ImportError as e:
                 raise ImportError('Install ColBERT extras: pip install -e ".[colbert]"') from e
-            model=model or models.ColBERT(model_name_or_path=model_name)
-            index=index or indexes.PLAID(index_folder=str(self.index_folder),override=False)
+            model=model or models.ColBERT(model_name_or_path=model_name,device='cpu')
+            index=index or indexes.PLAID(index_folder=str(self.index_folder),override=False,
+                                         num_threads=2,device='cpu')
             retriever=retriever or retrieve.ColBERT(index=index)
         self.model,self.index,self.retriever=model,index,retriever
 

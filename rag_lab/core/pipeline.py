@@ -1,7 +1,7 @@
 """Answer pipeline with cheap default evidence gating and opt-in GPT verification."""
 from __future__ import annotations
 import json
-import re
+import time
 from dataclasses import asdict
 from .reliability import assess
 from rag_lab.llms.gpt_adapter import GPTTransport, parse_object
@@ -15,13 +15,14 @@ def check_support(question, answer, contexts, transport=None):
     llm=transport or GPTTransport()
     payload=json.dumps({"question":question,"answer":answer,"evidence":contexts},
                        ensure_ascii=False)
+    before=getattr(llm,"calls",0)
     text,usage=llm.generate([{"role":"user","content":payload}],
                             instructions=VERIFY_INSTRUCTIONS)
     parsed=parse_object(text)
     if not isinstance(parsed.get("supported"),bool):
         raise ValueError("Verification requires boolean supported")
     return {"supported":parsed["supported"],"reason":str(parsed.get("reason","")),
-            "usage":usage}
+            "usage":usage,"gpt_requests":getattr(llm,"calls",before+int(not usage.get("cached")))-before}
 
 class EvidenceAwarePipeline:
     def __init__(self, strategy, *, verify_on_warning=False, verifier=None):
@@ -29,18 +30,32 @@ class EvidenceAwarePipeline:
         self.verify_on_warning=verify_on_warning
         self.verifier=verifier
 
-    def run_with_trace(self, question, *, cross_document=False):
+    def run_with_trace(self, question, *, cross_document=None):
+        start=time.perf_counter()
+        if cross_document is None:
+            from rag_lab.retrieval.query_router import classify_question
+            cross_document=classify_question(question).question_type=="cross_document"
         result=self.strategy.run_with_trace(question)
         verdict=assess(result,cross_document=cross_document,require_citations=True)
         result.trace["reliability"]=asdict(verdict)
         if verdict.action=="abstain":
             result.answer="Insufficient retrieved evidence to answer this question."
+            result.generation_status="abstained"
         elif verdict.action=="verify" and self.verify_on_warning:
             check=check_support(question,result.answer,result.contexts,self.verifier)
             result.trace["support_check"]=check
+            result.trace["gpt_requests"]=result.trace.get("gpt_requests",0)+check["gpt_requests"]
+            usage=check["usage"]
+            result.trace["cache_hits"]=result.trace.get("cache_hits",0)+int(bool(usage.get("cached")))
+            totals=result.trace.setdefault("usage",{})
+            if not usage.get("cached"):
+                for key in ("input_tokens","output_tokens","total_tokens"):
+                    totals[key]=totals.get(key,0)+usage.get(key,0)
             if not check["supported"]:
                 result.answer="I could not verify the generated answer from the retrieved evidence."
+                result.generation_status="abstained"
+        result.latency_ms=round(1000*(time.perf_counter()-start),2)
         return result
 
-    def run(self,question,*,cross_document=False):
+    def run(self,question,*,cross_document=None):
         return self.run_with_trace(question,cross_document=cross_document).answer

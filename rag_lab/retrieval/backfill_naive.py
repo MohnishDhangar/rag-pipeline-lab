@@ -1,80 +1,38 @@
-"""
-One-time reconciliation: copies the "naive" and "colbert" rows already
-paid for in eval_results.jsonl into eval_results_backend.jsonl's
-(strategy, backend, id) schema, so 09_colbert_generation.ipynb's
-checkpoint sees them as already done and never re-spends quota
-recomputing them.
+"""Explicit offline migration of historical naive/ColBERT answer rows.
 
-Why this is valid: colbert_strategy.py uses the SAME answer_prompt as
-NaiveStrategy -- it's naive-style generation on the colbert backend, not
-a different strategy. So:
-    eval_results.jsonl  strategy="naive"    -> backend="dense"
-    eval_results.jsonl  strategy="colbert"  -> backend="colbert"
-both map onto strategy="naive" in the backend-crossed schema.
-
-Run this ONCE, before (re)running 09_colbert_generation.ipynb's main
-loop. Safe to run more than once -- it skips any (strategy, backend, id)
-already present in eval_results_backend.jsonl rather than duplicating.
+Importing this module has no filesystem side effects. Preserve the original input.
 """
-import json
+import argparse
 from pathlib import Path
+from rag_lab.evaluation.jsonl_io import read_jsonl
+from rag_lab.utils import append_jsonl
 
-project_root = Path.cwd().parent if Path.cwd().name == "notebooks" else Path.cwd()
-print(f"project_root resolved to: {project_root}")  # sanity-check this before trusting the paths below
 
-SOURCE = project_root / "eval" / "eval_results.jsonl"
-DEST = project_root / "eval" / "eval_results_backend.jsonl"
-
-STRATEGY_TO_BACKEND = {
-    "naive": "dense",
-    "colbert": "colbert",
-}
-
-existing = set()
-if DEST.exists():
-    with open(DEST) as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            row = json.loads(line)
-            existing.add((row.get("strategy"), row.get("backend"), row.get("id")))
-
-backfilled = 0
-skipped_already_present = 0
-skipped_no_answer = 0
-
-with open(SOURCE) as f:
-    source_rows = [json.loads(line) for line in f if line.strip()]
-
-with open(DEST, "a") as out:
-    for row in source_rows:
-        src_strategy = row.get("strategy")
-        if src_strategy not in STRATEGY_TO_BACKEND:
-            continue  # multi_query/rag_fusion/hyde/step_back/decomposition stay untouched -- not redundant
-        if row.get("answer") is None:
-            skipped_no_answer += 1
+def migrate(source, destination):
+    if Path(source).resolve() == Path(destination).resolve():
+        raise ValueError('Source and destination must differ')
+    rows = read_jsonl(source)
+    existing = {(r.get('strategy'), r.get('backend'), r.get('id')) for r in read_jsonl(destination)}
+    count = 0
+    for row in rows:
+        backend = {'naive': 'dense', 'colbert': 'colbert'}.get(row.get('strategy'))
+        key = ('naive', backend, row.get('id'))
+        if backend is None or not row.get('answer') or key in existing:
             continue
-
-        backend = STRATEGY_TO_BACKEND[src_strategy]
-        key = ("naive", backend, row["id"])
-        if key in existing:
-            skipped_already_present += 1
-            continue
-
-        out.write(json.dumps({
-            "strategy": "naive",
-            "backend": backend,
-            "id": row["id"],
-            "question": row["question"],
-            "question_type": row.get("question_type"),
-            "ground_truth": row.get("ground_truth"),
-            "answer": row["answer"],
-            "contexts": row.get("contexts"),
-            "error": None,
-        }) + "\n")
+        append_jsonl(destination, {**row, 'strategy': 'naive', 'backend': backend,
+                                   'migration': 'historical-backend-schema-v1'})
         existing.add(key)
-        backfilled += 1
+        count += 1
+    return count
 
-print(f"Backfilled {backfilled} rows into {DEST.name}")
-print(f"Skipped {skipped_already_present} already present, {skipped_no_answer} with no answer")
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument('--source', type=Path, required=True)
+    p.add_argument('--destination', type=Path, required=True)
+    a = p.parse_args()
+    print('Migrated rows:', migrate(a.source, a.destination))
+
+
+if __name__ == '__main__':
+    main()

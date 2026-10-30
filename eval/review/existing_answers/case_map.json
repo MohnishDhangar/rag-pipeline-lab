@@ -1,0 +1,74 @@
+{
+  "case_001": {
+    "id": "hr_h23",
+    "backend": "dense",
+    "strategy": "naive",
+    "input_fingerprint": "5aa3ba232e964754bcbeb5caeed0b4b7031d968c456976953885df248c522047"
+  },
+  "case_002": {
+    "id": "hr_h26",
+    "backend": "colbert",
+    "strategy": "crag",
+    "input_fingerprint": "de9c9eeea706c5ac49037b6b9440e1aabe4104bc491b5d7e0ded82d8e6b7aa1d"
+  },
+  "case_003": {
+    "id": "hr_h12",
+    "backend": "dense",
+    "strategy": "crag",
+    "input_fingerprint": "f62ee7e466d06b848ce35a16ed6bd3b87ed44a49d9dedc39ea3591857826cdb5"
+  },
+  "case_004": {
+    "id": "hr_h07",
+    "backend": "dense",
+    "strategy": "crag",
+    "input_fingerprint": "7f8f8f62a305167cef5acf152b2d00f0363103adf2693fe7edc0332e8daa6e6f"
+  },
+  "case_005": {
+    "id": "hr_h12",
+    "backend": "colbert",
+    "strategy": "naive",
+    "input_fingerprint": "19a0bb3a40424830d73e996004638ce422d590e00b59486f72d527db4e539964"
+  },
+  "case_006": {
+    "id": "hr_h26",
+    "backend": "dense",
+    "strategy": "naive",
+    "input_fingerprint": "dc331d65bfb808d8ce7d1d4a31a8da34434c0b8613b98f41bde44be56901e3c9"
+  },
+  "case_007": {
+    "id": "hr_h29",
+    "backend": "colbert",
+    "strategy": "naive",
+    "input_fingerprint": "f8a407fe8c8e0260ea270a65676a669f6780130513709e84c8ebaf23a4998b91"
+  },
+  "case_008": {
+    "id": "hr_h25",
+    "backend": "dense",
+    "strategy": "crag",
+    "input_fingerprint": "f434d7ec1376c2a5bc3494723978b1581ee7aefbf5f2baeb7a79d26d33ee1f0a"
+  },
+  "case_009": {
+    "id": "hr_h25",
+    "backend": "colbert",
+    "strategy": "crag",
+    "input_fingerprint": "2712da669a350b35a260b08f2881e0259bcc63d34f6cfcc531d62909e06c8124"
+  },
+  "case_010": {
+    "id": "hr_h27",
+    "backend": "colbert",
+    "strategy": "crag",
+    "input_fingerprint": "8e696bbde97421bfefd18ab4364085382984eaeea0ef15c21da798ff407eca5c"
+  },
+  "case_011": {
+    "id": "hr_h26",
+    "backend": "dense",
+    "strategy": "crag",
+    "input_fingerprint": "ea6ec6f34817286287702b5ee4369cf78fa08c28bc3467403256212c82217d87"
+  },
+  "case_012": {
+    "id": "hr_h26",
+    "backend": "colbert",
+    "strategy": "naive",
+    "input_fingerprint": "88454d35ba83bb30af934f0860f2aaae71a80d87a7499be9493bdf936bec2703"
+  }
+}

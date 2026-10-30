@@ -25,11 +25,11 @@ class PolicyDecision:
     version: str=VERSION
 
 
-def decide(question, *, colbert_available=False, max_grader_calls=1):
+def decide(question, *, colbert_available=False, max_grader_calls=1, registry=None):
     if max_grader_calls not in (0,1,2):
         raise ValueError("grader budget must be 0, 1, or 2")
     query_route=classify_question(question)
-    named=requested_sources(question)
+    named=requested_sources(question,registry)
     technical=bool(TECHNICAL.search(question))
     if query_route.question_type=="cross_document":
         backend="colbert" if colbert_available else "dense"

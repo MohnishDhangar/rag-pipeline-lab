@@ -1,0 +1,87 @@
+{
+  "metadata": {
+    "papers": [
+      {
+        "short_id": "dist_pinn_dd",
+        "title": "Distributed physics-informed neural networks via domain decomposition for fast flow reconstruction",
+        "authors": "Yixiao Qian, Jiaxu Liu, Zewei Xia, Song Chen, Chao Xu, Shengze Cai",
+        "venue": "Preprint (arXiv:2602.15883v1)",
+        "file": "Distributed_physics-informed_neural_networks_via_domain_decomposition_for_fast_flow_reconstruction.pdf"
+      },
+      {
+        "short_id": "gns",
+        "title": "Learning to Simulate Complex Physics with Graph Networks",
+        "authors": "Alvaro Sanchez-Gonzalez, Jonathan Godwin, Tobias Pfaff, Rex Ying, Jure Leskovec, Peter W. Battaglia",
+        "venue": "ICML 2020",
+        "file": null
+      },
+      {
+        "short_id": "meshgraphnets",
+        "title": "Learning Mesh-Based Simulation with Graph Networks",
+        "authors": "Tobias Pfaff, Meire Fortunato, Alvaro Sanchez-Gonzalez, Peter W. Battaglia",
+        "venue": "ICLR 2021",
+        "file": "LEARNING_MESH-BASED_SIMULATION_WITH_GRAPH_NETWORKS.pdf"
+      },
+      {
+        "short_id": "ntk_pinn",
+        "title": "When and Why PINNs Fail to Train: A Neural Tangent Kernel Perspective",
+        "authors": "Sifan Wang, Xinling Yu, Paris Perdikaris",
+        "venue": "2020 preprint",
+        "file": null
+      },
+      {
+        "short_id": "orig_pinn",
+        "title": "Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations",
+        "authors": "M. Raissi, P. Perdikaris, G.E. Karniadakis",
+        "venue": "Journal of Computational Physics 378 (2019) 686-707",
+        "file": null
+      },
+      {
+        "short_id": "pignn_accel",
+        "title": "Towards Accelerating Physics Informed Graph Neural Network for Fluid Simulation",
+        "authors": "Yidi Wang, Frank Guan, Malcolm Yoke Hean Low, Zhengkui Wang, Aik Beng Ng, Simon See",
+        "venue": "SIGGRAPH Asia 2024 Posters",
+        "file": "3681756_3697879.pdf"
+      },
+      {
+        "short_id": "pignn_al",
+        "title": "Active Learning with Physics-Informed Graph Neural Networks on Unstructured Meshes",
+        "authors": "Jens Decke, Alexander Heinen, Bernhard Sick, Christian Gruhl",
+        "venue": "IAL@ECML-PKDD 2024 (CEUR Workshop Proceedings Vol. 3770)",
+        "file": "Active_Learning_with_Physics-Informed_Graph_Neural.pdf"
+      },
+      {
+        "short_id": "pignn_fd",
+        "title": "Combining Physics-Informed Graph Neural Network and Finite Difference for Solving Forward and Inverse Spatiotemporal PDEs",
+        "authors": "Hao Zhang, Longxiang Jiang, Xinkun Chu, Yong Wen, Luxiong Li, Yonghao Xiao, Liyuan Wang",
+        "venue": "Preprint, China Academy of Engineering Physics (arXiv:2405.20000v3)",
+        "file": "COMBINING_PHYSICS-INFORMED_GRAPH_NEURAL.pdf"
+      },
+      {
+        "short_id": "pinn_gnn_pue",
+        "title": "PINN-GNN Hybrid Neural Networks for Precise PUE Prediction in Data Centers",
+        "authors": "Wu, Cui, Shi",
+        "venue": "2026",
+        "file": null
+      },
+      {
+        "short_id": "sk_pinn",
+        "title": "SK-PINN: Accelerated physics-informed deep learning by smoothing kernel gradients",
+        "authors": "Cunliang Pan, Chengxuan Li, Yu Liu, Yonggang Zheng, Hongfei Ye",
+        "venue": "Preprint (Dalian University of Technology)",
+        "file": "SK-PINN__Accelerated_physics-informed_deep_learning_by_smoothing_kernel_gradients.pdf"
+      },
+      {
+        "short_id": "xpinn",
+        "title": "Extended Physics-Informed Neural Networks (XPINNs): A Generalized Space-Time Domain Decomposition Based Deep Learning Framework for Nonlinear Partial Differential Equations",
+        "authors": "Ameya D. Jagtap, George Em Karniadakis",
+        "venue": "Commun. Comput. Phys. 28(5), 2020",
+        "file": "CiCP_v28i5_2002-2041.pdf"
+      }
+    ],
+    "evaluation_protocol": "heldout-scientific-rag-v1",
+    "human_reference_reviewed": false,
+    "authoring_notes": "Write new questions without seeing model predictions; verify reference answers against source PDFs before the first run."
+  },
+  "questions": []
+}

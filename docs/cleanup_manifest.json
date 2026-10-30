@@ -1,0 +1,151 @@
+{
+  "authorization": "User approved pruning except caches/checkpoints and egg-info; RAPTOR explicitly rejected.",
+  "preserved_names": [
+    ".ipynb_checkpoints",
+    ".pytest_cache",
+    "__pycache__",
+    "rag_lab.egg-info"
+  ],
+  "deleted": [
+    {
+      "path": "backup/colbert_backend.py",
+      "bytes": 1719,
+      "sha256": "0cf6cef7f04ecdeb76f97fd5d97631463966b401871fb6f5f05756710a4536f2"
+    },
+    {
+      "path": "backup/colbert_index_build.py",
+      "bytes": 559,
+      "sha256": "a2cc694383388ec8802b71369d8c8cdb22593c6796782c9852142ec404205480"
+    },
+    {
+      "path": "backup/COLBERT.ipynb",
+      "bytes": 4809,
+      "sha256": "e29783191f4abc59c1ee9d0821dcd3d4b861b3f6a84039d07c35aef77c181984"
+    },
+    {
+      "path": "rag_lab/utils.py.bak",
+      "bytes": 4294,
+      "sha256": "273cf146e7d9d2748472ed2c43639f8c42d94247c1e7afa75197a856ea8a58b7"
+    },
+    {
+      "path": "notebooks/backfill_naive.py",
+      "bytes": 2860,
+      "sha256": "bdb01b52d870cdaf1eb6fa23b24f8d02311dfef85fc05392553ab751fb50e663"
+    },
+    {
+      "path": "rag_lab/strategies/crag_md.py",
+      "bytes": 12429,
+      "sha256": "9a7e6f8472c24d5ce3c8cef54649f338d6d99d60f48345a911651e50a930efbc"
+    },
+    {
+      "path": "data/chrome_naive_gemini/chroma.sqlite3",
+      "bytes": 188416,
+      "sha256": "e091ff0b69e15c207ef8ce18ea415e47c28e6f958327f7d6a34e59c055ea592b"
+    },
+    {
+      "path": "notebooks/project_root/data/chroma_naive_gemini/chroma.sqlite3",
+      "bytes": 188416,
+      "sha256": "7529c0f93da9c8e070012d278ec5dc14da2ea98edd41eedc24e05468d2fa4830"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chrome_naive_gemini/chroma.sqlite3",
+      "bytes": 16662528,
+      "sha256": "6da649764c6460a2b7315ad31579ac6f2f0a08e1bdf5e3fca63582f06b89aba5"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chrome_naive_gemini/931d07da-49a1-4e19-a82c-aaa774a5b027/header.bin",
+      "bytes": 100,
+      "sha256": "871503f03f4549153dc2cf0f77e863e57b9a594b4224b02dda23a9018da3f346"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chrome_naive_gemini/931d07da-49a1-4e19-a82c-aaa774a5b027/data_level0.bin",
+      "bytes": 1242800,
+      "sha256": "19913cb747d4f20ecdb323b45c8e9cc1f007a5d1783888656851a8b1e949c67c"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chrome_naive_gemini/931d07da-49a1-4e19-a82c-aaa774a5b027/length.bin",
+      "bytes": 400,
+      "sha256": "7a12e561363385e9dfeeab326368731c030ed4b374e7f5897ac819159d2884c5"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chrome_naive_gemini/931d07da-49a1-4e19-a82c-aaa774a5b027/link_lists.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chroma_naive_gemini/chroma.sqlite3",
+      "bytes": 16613376,
+      "sha256": "5a0e2729c8c3c10c4d18ef35e0b1c100fa77da571d35138b11849bd5bd42f26a"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chroma_naive_gemini/1c45ad7d-b28e-4a34-a7f9-d2e80a13351a/header.bin",
+      "bytes": 100,
+      "sha256": "871503f03f4549153dc2cf0f77e863e57b9a594b4224b02dda23a9018da3f346"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chroma_naive_gemini/1c45ad7d-b28e-4a34-a7f9-d2e80a13351a/data_level0.bin",
+      "bytes": 1242800,
+      "sha256": "19913cb747d4f20ecdb323b45c8e9cc1f007a5d1783888656851a8b1e949c67c"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chroma_naive_gemini/1c45ad7d-b28e-4a34-a7f9-d2e80a13351a/length.bin",
+      "bytes": 400,
+      "sha256": "eedc747a2e7a043b51d0dfc563dabc42d3ca76bf3efd0362435f708767dd53ed"
+    },
+    {
+      "path": "notebooks/~/Codes/rag-lab/data/chroma_naive_gemini/1c45ad7d-b28e-4a34-a7f9-d2e80a13351a/link_lists.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "data/chroma_naive_gemini.old/chroma.sqlite3",
+      "bytes": 188416,
+      "sha256": "9192a0ab4740c059a80c0df235cf71ca7c46b3d0b5a2bd2cdaf065dc6fe4e29a"
+    },
+    {
+      "path": "data/chroma_naive_gemini.old/chroma_naive_gemini/chroma.sqlite3",
+      "bytes": 16613376,
+      "sha256": "4b80a90dd157eec6e44c48c37587e193d846986c059543bfb729dc9f10b6a7ee"
+    },
+    {
+      "path": "data/chroma_naive_gemini.old/chroma_naive_gemini/1c45ad7d-b28e-4a34-a7f9-d2e80a13351a/header.bin",
+      "bytes": 100,
+      "sha256": "871503f03f4549153dc2cf0f77e863e57b9a594b4224b02dda23a9018da3f346"
+    },
+    {
+      "path": "data/chroma_naive_gemini.old/chroma_naive_gemini/1c45ad7d-b28e-4a34-a7f9-d2e80a13351a/data_level0.bin",
+      "bytes": 1242800,
+      "sha256": "19913cb747d4f20ecdb323b45c8e9cc1f007a5d1783888656851a8b1e949c67c"
+    },
+    {
+      "path": "data/chroma_naive_gemini.old/chroma_naive_gemini/1c45ad7d-b28e-4a34-a7f9-d2e80a13351a/length.bin",
+      "bytes": 400,
+      "sha256": "70ad1c99b97c706f93eca94f78448ef7f17b82ce9fdb265705cbda04dc6fd6ce"
+    },
+    {
+      "path": "data/chroma_naive_gemini.old/chroma_naive_gemini/1c45ad7d-b28e-4a34-a7f9-d2e80a13351a/link_lists.bin",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "data/chroma_raptor/chroma.sqlite3",
+      "bytes": 188416,
+      "sha256": "2000302f2b6a19532433a3ea8494948c588cff95d2a8c294cd1268e854c23528"
+    },
+    {
+      "path": "data/raptor_tree.pkl",
+      "bytes": 25988587,
+      "sha256": "dd344eba01b826b418231e2f01e6e5371ead51129fc529c7a5c8a5d2b572e17f"
+    },
+    {
+      "path": "rag_lab/strategies/raptor.py",
+      "bytes": 1747,
+      "sha256": "23215420194d560c544e1f94d6f7956a97e02a9390087d91141ad521755d5f32"
+    },
+    {
+      "path": "notebooks/07_raptor_indexing.ipynb",
+      "bytes": 44531,
+      "sha256": "7c839d6745245a2b35ffd6e0db3a7a9bca45201502c3a1fdb5d5e339912029a2"
+    }
+  ]
+}

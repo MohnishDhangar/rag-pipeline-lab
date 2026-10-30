@@ -16,6 +16,7 @@ from rag_lab.evaluation.jsonl_io import read_jsonl
 from rag_lab.evaluation.identity import row_fingerprint, RUBRIC_VERSION
 from rag_lab.evaluation.metrics import score_retrieval
 from rag_lab.knowledge.paper_registry import PaperRegistry
+from rag_lab.core.outcomes import answered
 
 ARMS=(("dense","naive"),("colbert","naive"),("dense","crag"),("colbert","crag"))
 JUDGE_KEYS=("faithfulness","answer_correctness","answer_relevance","citation_support")
@@ -27,6 +28,7 @@ def report(generated, judged, eval_set, output, *, expected_ids=None,
     if output.exists():raise FileExistsError(str(output))
     data=json.loads(Path(eval_set).read_text(encoding="utf-8"))
     truth={q["id"]:q["source_documents"] for q in data["questions"]}
+    questions={q['id']:q for q in data['questions']}
     registry=PaperRegistry.from_eval(data)
     judge_map={}
     for j in read_jsonl(judged):
@@ -41,14 +43,16 @@ def report(generated, judged, eval_set, output, *, expected_ids=None,
         if key not in ARMS:continue
         qid=row["id"]
         if qid not in truth:raise ValueError(f"Unknown question: {qid}")
-        if key in by_question[qid]:
+        for field in ('question','ground_truth','source_documents'):
+            if field in row and field in questions[qid] and row[field]!=questions[qid][field]:
+                raise ValueError(f'Evaluation annotations changed for {qid}: {field}')
+        if f"{key[0]}:{key[1]}" in by_question[qid]:
             raise ValueError(f"Duplicate generation for {qid}/{key}")
         sources=row.get("sources") or []
         ids=[(s.get("paper_id") or registry.resolve(s.get("source")))
              for s in sources]
         metrics=score_retrieval(ids,truth[qid],k=4)
-        has_answer=bool(row.get("contexts") and row.get("answer") and
-                        row["answer"]!="Insufficient retrieved evidence to answer this question.")
+        has_answer=answered(row)
         j=judge_map.get((qid,*key,row_fingerprint(row))) if has_answer else None
         summary={"id":qid,"answered":has_answer,"paper_recall_at_4":metrics["paper_recall_at_k"],
                  "chunk_precision_at_4":metrics["chunk_precision_at_k"],
@@ -59,6 +63,10 @@ def report(generated, judged, eval_set, output, *, expected_ids=None,
         by_question[qid][f"{key[0]}:{key[1]}"]=summary
         arm_rows[key].append(summary)
     # Fail rather than silently publishing an incomplete four-arm experiment.
+    if require_complete and expected_ids is None:
+        expected_ids=list(truth)
+    if require_complete and not expected_ids:
+        raise ValueError("Complete report requires a nonempty expected question set")
     if expected_ids is not None:
         expected=set(expected_ids)
         unknown=expected-set(truth)
