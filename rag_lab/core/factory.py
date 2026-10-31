@@ -6,7 +6,7 @@ from rag_lab.retrieval.adaptive_store import AdaptiveRetrievalStore
 from rag_lab.core.pipeline import EvidenceAwarePipeline
 
 ALIASES = {'adaptive': 'dense_mmr', 'adaptive_v2': 'heuristic_controller'}
-BASE_STRATEGIES = ('naive', 'multi_query', 'rag_fusion', 'hyde', 'step_back', 'decomposition', 'crag')
+BASE_STRATEGIES = ('naive', 'multi_query', 'rag_fusion', 'hyde', 'step_back', 'decomposition', 'crag', 'crag_v6')
 STRATEGIES = (*BASE_STRATEGIES, 'dense_mmr', 'heuristic_controller', 'learned_router')
 
 
@@ -27,6 +27,16 @@ def make_strategy(name, backend, llm, registry=None, *, crag_max_grades=2, crag_
                    dense_mmr=AdaptiveNaiveStrategy, adaptive=AdaptiveNaiveStrategy)
     if name not in classes:
         raise ValueError(f'Unknown strategy: {name}')
+
+    if name == "crag_v6":
+        from rag_lab.strategies.crag_v6 import CRAGV6Strategy
+
+        return CRAGV6Strategy(
+            backend,
+            llm,
+            registry=registry,
+            pool_k=crag_pool_k,
+        )
     return classes[name](backend, llm=llm)
 
 
