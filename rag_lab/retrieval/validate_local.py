@@ -9,7 +9,7 @@ from rag_lab.evaluation.experiment import file_digest
 from rag_lab.evaluation.jsonl_io import read_jsonl
 from rag_lab.retrieval.backend_factory import create_backend
 from rag_lab.retrieval.colbert_manifest import validate_manifest
-from rag_lab.retrieval.ingest import physical_pdf_pages
+from rag_lab.retrieval.ingest import normalize_pdf_text, physical_pdf_pages
 
 QUERIES = [
     ('fno', 'What is the Fourier Neural Operator approach for PDE solution operators?'),
@@ -20,7 +20,7 @@ QUERIES = [
 ]
 
 
-def validate_pdf_provenance(rows, papers):
+def validate_pdf_provenance(rows, papers, *, normalized=False):
     cached={}
     for row in rows:
         meta=row['metadata'];source=meta['source']
@@ -29,17 +29,23 @@ def validate_pdf_provenance(rows, papers):
             cached[source]=(file_digest(path),physical_pdf_pages(path))
         sha,pages=cached[source]
         page,start,end=meta['page'],meta['char_start'],meta['char_end']
+        excerpt = pages[page][start:end] if 0 <= page < len(pages) else ''
+        if normalized:
+            excerpt = normalize_pdf_text(excerpt)
         if (not 0<=page<len(pages) or meta['pdf_page_index']!=page
                 or meta['pdf_page_number']!=page+1 or meta['pdf_sha256']!=sha
-                or not 0<=start<end<=len(pages[page]) or pages[page][start:end]!=row['text']):
+                or not 0<=start<end<=len(pages[page]) or excerpt!=row['text']):
             raise ValueError(f'Physical PDF page/offset/text mismatch: {meta["id"]}')
     return {source:len(pages) for source,(_,pages) in cached.items()}
 
 
-def validate(root, corpus, dense_path, colbert_root):
-    root, corpus, dense_path, colbert_root = map(Path, (root, corpus, dense_path, colbert_root))
+def validate(root, corpus, dense_path, colbert_root, *, papers=None):
+    root, corpus, dense_path, colbert_root = (Path(path).resolve() for path in (root, corpus, dense_path, colbert_root))
     rows = read_jsonl(corpus)
-    physical_pages=validate_pdf_provenance(rows,root/'data/papers')
+    sidecar = corpus.with_suffix(corpus.suffix + '.manifest.json')
+    normalization = json.loads(sidecar.read_text()).get('normalization') if sidecar.is_file() else None
+    physical_pages=validate_pdf_provenance(rows, papers or root/'data/papers',
+                                          normalized=normalization == 'nul-to-space-v1')
     expected = {row['metadata']['id']: row for row in rows}
     if len(expected) != len(rows):
         raise ValueError('Duplicate corpus passage IDs')
@@ -103,10 +109,11 @@ def main():
     p.add_argument('--dense-path', type=Path, required=True)
     p.add_argument('--colbert-root', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--papers', type=Path, help='Source PDFs if stored separately from the bundle')
     a = p.parse_args()
     if a.output.exists():
         raise FileExistsError(a.output)
-    result = validate(a.root, a.corpus, a.dense_path, a.colbert_root)
+    result = validate(a.root, a.corpus, a.dense_path, a.colbert_root, papers=a.papers)
     with a.output.open('x') as f:
         json.dump(result, f, indent=2)
         f.write('\n')

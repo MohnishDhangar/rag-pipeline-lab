@@ -8,6 +8,9 @@ Scientific question answering over research papers, with provenance-preserving
 retrieval and measured quality/cost routing. The current corpus covers PINNs,
 GNNs, PDE solvers, and simulation research.
 
+For the wheel, the `rag-lab` CLI, and the release benchmark, see the
+[Python package runbook](docs/package_runbook.md).
+
 The implemented methods are naive retrieval, multi-query, RAG Fusion, HyDE,
 step-back, decomposition, and closed-corpus corrective RAG. Dense Chroma and
 optional PyLate/ColBERT provide retrieval backends. RAPTOR has been retired.
@@ -23,12 +26,12 @@ python -m rag_lab.llms.cli login
 python -m rag_lab.llms.cli models
 ```
 
-Select an account-listed model with `RAG_GPT_MODEL`. Supply `GOOGLE_API_KEY`
-only when selecting a Gemini dense index. Local BGE indexes need the
-`local_dense` extra and downloaded model weights, with no embedding API key.
-Generation and judging use the existing
-ChatGPT OAuth transport. Subscription usage is shared and limited. CI uses
-mocks and does not spend model allowance. ColBERT additionally needs
+The OAuth commands apply when using ChatGPT OAuth. Select an account-listed
+model with `RAG_GPT_MODEL`. Generation also supports Groq, the Gemini Developer
+API, and Cloud Gemini. The package runbook covers the Cloud benchmark workflow.
+Local BGE indexes use the `local_dense` extra and downloaded model weights.
+Remote-embedding indexes have their own credential requirements. CI uses
+mocks. ColBERT additionally needs
 `python -m pip install -e '.[colbert]'` in the same interpreter.
 
 The tested local Python 3.14 Linux dependency snapshot is

@@ -65,3 +65,57 @@ def test_extraction_records_bad_unicode_and_refuses_overwrite(tmp_path,monkeypat
     assert json.loads(output.read_text())['metadata']['pdf_page_number']==1
     with pytest.raises(FileExistsError):
         extract(papers,registry,output)
+def test_normalization_repairs_full_text_and_preserves_characters(tmp_path):
+    import chromadb
+    from rag_lab.evaluation.experiment import file_digest
+    from rag_lab.retrieval.chroma_health import require_sqlite_integrity
+    from rag_lab.retrieval.ingest import normalize_corpus
+
+    papers = [{'file': 'fixture.pdf', 'short_id': 'fixture'}]
+    registry = tmp_path / 'registry.json'
+    registry.write_text(json.dumps(papers))
+    raw = 'Before\x00searchable'
+    meta = PaperRegistry(papers).enrich({'source': 'fixture.pdf', 'page': 1, 'char_start': 0,
+                                        'char_end': len(raw)}, raw)
+    source = tmp_path / 'source.jsonl'
+    source.write_text(json.dumps({'text': raw, 'metadata': meta}) + '\n')
+    (tmp_path / 'source.jsonl.manifest.json').write_text(json.dumps({'corpus_sha256': file_digest(source)}))
+    output = tmp_path / 'normalized.jsonl'
+    record = normalize_corpus(source, output, registry)
+    passage = json.loads(output.read_text())
+    assert passage['text'] == 'Before searchable'
+    assert passage['metadata']['pdf_page_number'] == 2
+    assert passage['metadata']['char_end'] == len(raw)
+    assert record['changed_passages'][0]['old_id'] == meta['id']
+    assert record['changed_passages'][0]['new_id'] != meta['id']
+    index_path = tmp_path / 'dense'
+    store = chromadb.PersistentClient(path=str(index_path)).get_or_create_collection('langchain')
+    store.add(ids=[passage['metadata']['id']], embeddings=[[1, 0]], documents=[passage['text']])
+    assert store.get(where_document={'$contains': 'searchable'})['ids'] == [passage['metadata']['id']]
+    require_sqlite_integrity(index_path)
+
+
+def test_bundle_allows_sqlite_runtime_updates_but_rejects_changed_retrieval_data(tmp_path):
+    import sqlite3
+
+    from rag_lab.evaluation.experiment import file_digest, snapshot
+    from rag_lab.retrieval.bundle import verify_bundle
+
+    dense = tmp_path / 'dense'
+    dense.mkdir()
+    database = dense / 'chroma.sqlite3'
+    with sqlite3.connect(database) as connection:
+        connection.execute('CREATE TABLE collections (name TEXT)')
+        connection.execute('INSERT INTO collections VALUES (?)', ('fixture',))
+    registry = tmp_path / 'registry.json'
+    registry.write_text('[]')
+    manifest = {'schema': 'rag-artifact-bundle-v1', 'files': {registry.name: file_digest(registry)},
+                'dense_snapshot': {'path': 'dense', 'sha256': snapshot(dense)}}
+    (tmp_path / 'bundle.manifest.json').write_text(json.dumps(manifest))
+    with sqlite3.connect(database) as connection:
+        connection.execute('CREATE TABLE internal_runtime_bookkeeping (version INTEGER)')
+    assert verify_bundle(tmp_path) == manifest
+    with sqlite3.connect(database) as connection:
+        connection.execute('UPDATE collections SET name = ?', ('altered',))
+    with pytest.raises(ValueError, match='Dense index content differs'):
+        verify_bundle(tmp_path)

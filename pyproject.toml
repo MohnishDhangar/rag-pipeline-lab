@@ -4,9 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rag_lab"
-version = "0.2.0"
+version = "0.3.0rc2"
 description = "Adaptive scientific RAG with provenance-preserving evaluation"
-requires-python = ">=3.10"
+readme = "README.md"
+requires-python = ">=3.11"
 dependencies = [
     "requests>=2.31",
     "PyJWT[crypto]>=2.8",
@@ -28,7 +29,11 @@ colbert = ["pylate"]
 local_dense = ["sentence-transformers>=3"]
 dashboard = ["streamlit>=1.38", "pandas>=2"]
 evaluation = ["ragas"]
+cloud = ["google-auth>=2", "google-cloud-bigquery>=3", "google-cloud-storage>=2"]
 dev = ["pytest>=8", "scikit-learn>=1.3", "joblib>=1.3"]
+
+[project.scripts]
+rag-lab = "rag_lab.cli:main"
 
 [tool.setuptools.packages.find]
 include = ["rag_lab*"]

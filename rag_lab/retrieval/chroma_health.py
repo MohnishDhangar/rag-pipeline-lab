@@ -1,6 +1,7 @@
 """Preflight persistent Chroma DBs without embedding API requests."""
 from __future__ import annotations
 import argparse
+import sqlite3
 from pathlib import Path
 
 
@@ -35,6 +36,16 @@ def require_populated_index(path, collection="langchain"):
     return count
 
 
+def require_sqlite_integrity(path):
+    database = Path(path).expanduser().resolve() / 'chroma.sqlite3'
+    if not database.is_file():
+        raise FileNotFoundError(f'No Chroma database at {database}')
+    with sqlite3.connect(database.as_uri() + '?mode=ro', uri=True) as connection:
+        result = connection.execute('PRAGMA integrity_check').fetchone()
+    if result != ('ok',):
+        raise ValueError(f'Chroma SQLite integrity check failed at {database}: {result[0]}')
+
+
 def main():
     parser = argparse.ArgumentParser()
     group = parser.add_mutually_exclusive_group(required=True)
@@ -42,11 +53,18 @@ def main():
     group.add_argument("--path", type=Path)
     args = parser.parse_args()
     indexes = find_indexes(args.search_root) if args.search_root else [args.path]
-    if not indexes: print("No Chroma SQLite databases found.")
+    if not indexes:
+        parser.exit(1, "No Chroma SQLite databases found.\n")
+    failed = False
     for path in indexes:
-        try: print(inspect_index(path))
-        except Exception as exc: print(f"{path}: {type(exc).__name__}: {exc}")
+        try:
+            require_sqlite_integrity(path)
+            print(inspect_index(path))
+        except (OSError, ValueError, RuntimeError, sqlite3.Error) as exc:
+            failed = True
+            print(f"{path}: {type(exc).__name__}: {exc}")
+    return int(failed)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

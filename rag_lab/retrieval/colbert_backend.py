@@ -62,7 +62,8 @@ class ColBERTVectorStoreShim:
                 from pylate import indexes, models, retrieve
             except ImportError as e:
                 raise ImportError('Install ColBERT extras: pip install -e ".[colbert]"') from e
-            model=model or models.ColBERT(model_name_or_path=model_name,device='cpu')
+            options = {'revision': manifest['revision']} if 'revision' in manifest else {}
+            model=model or models.ColBERT(model_name_or_path=model_name,device='cpu',**options)
             index=index or indexes.PLAID(index_folder=str(self.index_folder),override=False,
                                          num_threads=2,device='cpu')
             retriever=retriever or retrieve.ColBERT(index=index)

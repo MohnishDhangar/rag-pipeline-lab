@@ -5,6 +5,7 @@ ColBERT/PyLate imports only its local backend when selected.
 Importing this module alone never requires a GPT access token or PyJWT.
 """
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -18,7 +19,7 @@ def create_backend(name, root, chroma_path=None, chroma_collection=None):
         path = dense_path
         collection = chroma_collection or os.environ.get("RAG_CHROMA_COLLECTION", "langchain")
         count = require_populated_index(path, collection)
-        print(f"Using Chroma: {path}, collection={collection}, chunks={count}")
+        logging.getLogger(__name__).info("Using Chroma: %s, collection=%s, chunks=%d", path, collection, count)
         manifest_path=path/"index_manifest.json"
         if (path/'build_manifest.json').exists() and not manifest_path.exists():
             raise ValueError('Dense index build is incomplete; resume ingestion before retrieval')

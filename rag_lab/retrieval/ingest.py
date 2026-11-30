@@ -41,6 +41,55 @@ def page_chunks(text, size=1200, overlap=200):
         start = end - overlap
 
 
+def normalize_pdf_text(text):
+    """Replace embedded NULs without shifting Python character offsets."""
+    return text.replace('\x00', ' ')
+
+
+def normalize_corpus(source, output, registry_path):
+    """Migrate an existing physical-page corpus while retaining unaffected IDs."""
+    source, output = Path(source), Path(output)
+    sidecar = output.with_suffix(output.suffix + '.manifest.json')
+    if output.exists() or sidecar.exists():
+        raise FileExistsError(output)
+    source_digest = file_digest(source)
+    source_manifest = json.loads(source.with_suffix(source.suffix + '.manifest.json').read_text())
+    if source_manifest.get('corpus_sha256') != source_digest:
+        raise ValueError('Source corpus does not match its manifest')
+    registry_data = json.loads(Path(registry_path).read_text())
+    registry = PaperRegistry(registry_data)
+    rows = read_jsonl(source)
+    changes = []
+    for row in rows:
+        raw, meta = row['text'], row['metadata']
+        if ('pdf_page_index' not in meta or meta['pdf_page_index'] != meta.get('page')
+                or meta.get('pdf_page_number') != meta['pdf_page_index'] + 1
+                or meta.get('char_end', 0) - meta.get('char_start', 0) != len(raw)):
+            raise ValueError('Expected physical-page provenance and matching character offsets')
+        normalized = normalize_pdf_text(raw)
+        if normalized == raw:
+            continue
+        old_id = meta['id']
+        updated = registry.enrich(meta, normalized)
+        if 'original_id' not in meta:
+            updated.pop('original_id', None)
+        row.update(text=normalized, metadata=updated)
+        changes.append({'old_id': old_id, 'new_id': updated['id'], 'nul_count': raw.count('\x00')})
+    if (not rows or any(not row['text'].strip() for row in rows)
+            or len({row['metadata']['id'] for row in rows}) != len(rows)):
+        raise ValueError('Normalization produced blank or duplicate passages')
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open('x', encoding='utf-8') as handle:
+        for row in rows:
+            handle.write(json.dumps(row, ensure_ascii=False) + '\n')
+    record = {'schema': 'pdf-corpus-nul-repair-v1', 'source_corpus_sha256': source_digest,
+              'corpus_sha256': file_digest(output), 'registry_sha256': digest(registry_data),
+              'chunks': len(rows), 'normalization': 'nul-to-space-v1', 'changed_passages': changes}
+    with sidecar.open('x', encoding='utf-8') as handle:
+        handle.write(json.dumps(record, indent=2) + '\n')
+    return record
+
+
 def extract(papers, registry_path, output, *, chunk_size=1200, overlap=200, extractor='pypdf'):
     from pypdf import PdfReader
     if chunk_size < 1 or not 0 <= overlap < chunk_size:
@@ -53,7 +102,7 @@ def extract(papers, registry_path, output, *, chunk_size=1200, overlap=200, extr
     pdfs = sorted(Path(papers).glob('*.pdf'))
     if not pdfs:
         raise ValueError('No PDF files found')
-    records, sources, blank_pages, repaired_pages = [], {}, [], []
+    records, sources, blank_pages, repaired_pages, nul_pages = [], {}, [], [], []
     for pdf in pdfs:
         paper = registry.resolve(pdf.name)
         if paper is None:
@@ -77,6 +126,10 @@ def extract(papers, registry_path, output, *, chunk_size=1200, overlap=200, extr
                 # and replace each invalid code point rather than dropping scientific text.
                 text=re.sub(r'[\ud800-\udfff]','\ufffd',text)
                 repaired_pages.append({'source':pdf.name,'page':page_index,'invalid_unicode':invalid})
+            nuls = text.count('\x00')
+            if nuls:
+                nul_pages.append({'source': pdf.name, 'page': page_index, 'nul_count': nuls})
+                text = normalize_pdf_text(text)
             if not text.strip():
                 blank_pages.append({'source': pdf.name, 'page': page_index})
             for start, end, chunk in page_chunks(text, chunk_size, overlap):
@@ -102,6 +155,7 @@ def extract(papers, registry_path, output, *, chunk_size=1200, overlap=200, extr
               'extractor':extractor,'extractor_version':extractor_version, 'corpus_sha256': file_digest(output),
               'blank_pages': blank_pages,
               'unicode_repaired_pages':repaired_pages,
+              'nul_repaired_pages': nul_pages, 'normalization': 'nul-to-space-v1',
               'limitations': 'Page text and character offsets preserved; equations, tables, columns and OCR require source review.'}
     with output.with_suffix(output.suffix+'.manifest.json').open('x') as f:
         json.dump(record, f, indent=2)
@@ -144,6 +198,8 @@ def index(chunks, output, *, model='models/gemini-embedding-001', collection='la
     rows = read_jsonl(chunks)
     if not rows:
         raise ValueError('Empty corpus')
+    if any('\x00' in row['text'] for row in rows):
+        raise ValueError('Corpus contains embedded NULs; normalize or re-extract it before indexing')
     ids = [r['metadata']['id'] for r in rows]
     if len(set(ids)) != len(ids) or any(not r['text'].strip() for r in rows):
         raise ValueError('Duplicate passage IDs or empty passages')
@@ -225,12 +281,18 @@ def main():
     extract_parser.add_argument('--chunk-size', type=int, default=1200)
     extract_parser.add_argument('--overlap', type=int, default=200)
     extract_parser.add_argument('--extractor',choices=['pypdf','pdftotext'],default='pypdf')
+    normalize_parser = sub.add_parser('normalize', help='Normalize NULs in a physical-page corpus')
+    normalize_parser.add_argument('--source', required=True, type=Path)
+    normalize_parser.add_argument('--output', required=True, type=Path)
+    normalize_parser.add_argument('--registry', default='config/papers.json', type=Path)
     index_parser = sub.add_parser('index')
     index_parser.add_argument('--chunks', required=True)
     index_parser.add_argument('--output', required=True)
     index_parser.add_argument('--model', default='models/gemini-embedding-001')
     index_parser.add_argument('--local-model',type=Path,
                               help='Downloaded pinned BGE-small directory; uses offline CPU encoding')
+    index_parser.add_argument('--root', type=Path, default=Path('.'),
+                              help='Bundle root for locating local model files at runtime')
     index_parser.add_argument('--collection', default='langchain')
     index_parser.add_argument('--batch-size', type=int, default=32)
     index_parser.add_argument('--resume',action='store_true')
@@ -241,16 +303,18 @@ def main():
     a = p.parse_args()
     if a.command == 'extract':
         result = extract(a.papers, a.registry, a.output, chunk_size=a.chunk_size, overlap=a.overlap,extractor=a.extractor)
+    elif a.command == 'normalize':
+        result = normalize_corpus(a.source, a.output, a.registry)
     else:
         spec=None
         if a.local_model:
             from rag_lab.retrieval.local_embeddings import specification,MODEL
-            spec=specification(a.local_model)
+            spec=specification(a.local_model, a.root)
             a.model=MODEL
         result = index(a.chunks, a.output, model=a.model, collection=a.collection,
                        batch_size=a.batch_size,resume=a.resume,
                        passages_per_minute=a.passages_per_minute,max_retries=a.max_retries,
-                       embedding_spec=spec)
+                       embedding_spec=spec, root=a.root)
     print(json.dumps(result, indent=2))
 
 
