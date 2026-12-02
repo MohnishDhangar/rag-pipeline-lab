@@ -29,6 +29,10 @@ python -m rag_lab.llms.cli models
 The OAuth commands apply when using ChatGPT OAuth. Select an account-listed
 model with `RAG_GPT_MODEL`. Generation also supports Groq, the Gemini Developer
 API, and Cloud Gemini. The package runbook covers the Cloud benchmark workflow.
+See the [inference provider guide](docs/inference_providers.md) for model selection,
+credentials and independent judging. The [CRAG v6 foundation](docs/crag_v6_foundation.md)
+and [deployment milestone](docs/deployment_milestone_1.md) describe historical stages;
+the shared package factory and package runbook supersede their older invocation details.
 Local BGE indexes use the `local_dense` extra and downloaded model weights.
 Remote-embedding indexes have their own credential requirements. CI uses
 mocks. ColBERT additionally needs

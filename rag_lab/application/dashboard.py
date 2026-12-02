@@ -18,9 +18,13 @@ tab_live,tab_results,tab_sources=st.tabs(["Ask research questions","Benchmark ex
 with tab_live:
     from rag_lab.cli import artifact_root, load_registry
     from rag_lab.core.settings import index_locations
-    from rag_lab.llms.factory import resolve_model, resolve_provider
+    from rag_lab.llms.factory import PROVIDERS, resolve_model, resolve_provider
 
-    st.write("Uses the inference provider configured for this session.")
+    st.write("Uses locally configured inference credentials.")
+    configured = os.getenv("RAG_LLM_PROVIDER") or "chatgpt_oauth"
+    selected_provider = st.selectbox("Inference provider", PROVIDERS,
+                                     index=PROVIDERS.index(configured) if configured in PROVIDERS else 0)
+    selected_model = st.text_input("Model identifier (blank uses provider environment/default)")
     q=st.text_area("Scientific question",placeholder="Compare PINNs and MeshGraphNets...")
     from rag_lab.core.factory import STRATEGIES
     strategy=st.selectbox("Strategy",STRATEGIES)
@@ -38,8 +42,8 @@ with tab_live:
         try:
             from rag_lab.core.factory import create_backend, build_pipeline
             from rag_lab.llms.factory import build_chat_model
-            provider = resolve_provider()
-            model = resolve_model(provider)
+            provider = resolve_provider(selected_provider)
+            model = resolve_model(provider, selected_model or None)
             registry = load_registry(root)
             indexes = index_locations(root)
             cache_key = (root, backend, indexes, os.getenv('RAG_CHROMA_COLLECTION'))
