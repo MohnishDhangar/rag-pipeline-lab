@@ -1,4 +1,27 @@
 Metadata-Version: 2.4
 Name: rag_lab
-Version: 0.1.0
+Version: 0.2.0
+Summary: Adaptive scientific RAG with provenance-preserving evaluation
 Requires-Python: >=3.10
+Requires-Dist: requests>=2.31
+Requires-Dist: PyJWT[crypto]>=2.8
+Requires-Dist: langchain-core>=0.3
+Requires-Dist: pydantic>=2
+Provides-Extra: rag
+Requires-Dist: langchain-classic>=1; extra == "rag"
+Requires-Dist: langchain-google-genai; extra == "rag"
+Requires-Dist: langchain-chroma; extra == "rag"
+Requires-Dist: pypdf; extra == "rag"
+Requires-Dist: scikit-learn>=1.3; extra == "rag"
+Requires-Dist: joblib>=1.3; extra == "rag"
+Provides-Extra: colbert
+Requires-Dist: pylate; extra == "colbert"
+Provides-Extra: dashboard
+Requires-Dist: streamlit>=1.38; extra == "dashboard"
+Requires-Dist: pandas>=2; extra == "dashboard"
+Provides-Extra: evaluation
+Requires-Dist: ragas; extra == "evaluation"
+Provides-Extra: dev
+Requires-Dist: pytest>=8; extra == "dev"
+Requires-Dist: scikit-learn>=1.3; extra == "dev"
+Requires-Dist: joblib>=1.3; extra == "dev"

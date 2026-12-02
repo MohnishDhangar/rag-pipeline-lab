@@ -1,0 +1,115 @@
+{
+  "schema": "answer-review-v1",
+  "reviewer": "",
+  "reviewed_at": "",
+  "cases": [
+    {
+      "case": "case_001",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_002",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_003",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_004",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_005",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_006",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_007",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_008",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_009",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_010",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_011",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    },
+    {
+      "case": "case_012",
+      "correctness": null,
+      "claim_support": null,
+      "completeness": null,
+      "correct_sources": null,
+      "abstention_appropriate": null,
+      "notes": ""
+    }
+  ]
+}

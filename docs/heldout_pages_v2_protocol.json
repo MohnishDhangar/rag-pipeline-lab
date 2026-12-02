@@ -1,0 +1,60 @@
+{
+  "schema": "frozen-answer-routing-pilot-v1",
+  "dataset": "eval/new_papers_reviewed_pages_v2.json",
+  "dataset_sha256": "7d1146a7d1e23e90cde66bbbc883f364b548d48304d3596ab46cf19bf0cc8539",
+  "freeze_file": "eval/new_papers_reviewed_pages_v2.freeze.json",
+  "freeze_sha256": "c6d8eb9aa8646cb7bec7da27e5436e60fae64eab78fb4be14498fb969ec1f0e4",
+  "corpus_sha256": "9e4c8ab4b716d98cda0a41c5641378b8caabc42a63b612e131a521880ed01f54",
+  "question_count": 12,
+  "question_ids": [
+    "np_fno_kernel",
+    "np_fno_resolution",
+    "np_deeponet_inputs",
+    "np_deeponet_errors",
+    "np_pino_resolutions",
+    "np_pino_finetune",
+    "np_mp_pde_pushforward",
+    "np_mp_pde_bundling",
+    "np_pinn_grad_failure",
+    "np_pinn_grad_weighting",
+    "np_cross_operators",
+    "np_cross_optimization"
+  ],
+  "fixed_arms": [
+    "dense:naive",
+    "dense:crag",
+    "colbert:naive",
+    "colbert:crag"
+  ],
+  "router_arm": "dense:heuristic_controller",
+  "generator_model": "gpt-6-sol",
+  "judge_model": "gpt-6-sol",
+  "crag_max_grades": 2,
+  "controller_grader_budget": 1,
+  "controller_require_colbert": true,
+  "verify_on_warning": false,
+  "response_cache_enabled": false,
+  "primary_utility": {
+    "quality": "judge_answer_correctness",
+    "lambda_calls": 0.025,
+    "lambda_seconds": 0,
+    "abstention_quality": 0
+  },
+  "secondary_metrics": [
+    "answer_rate",
+    "faithfulness",
+    "citation_support",
+    "p50_latency_ms",
+    "p95_latency_ms",
+    "route_counts"
+  ],
+  "bootstrap": {
+    "unit": "question",
+    "seed": 42,
+    "repetitions": 2000
+  },
+  "interpretation": "Small descriptive pilot. No tuning on these outputs; no claim of general routing superiority. Same-model judging is not independent ground truth; paper clustering limits question-bootstrap inference.",
+  "review_scope": "User-approved question-answer pairs; exact evidence anchors checked automatically; independent full-PDF audit not asserted.",
+  "supersedes": "docs/heldout_pilot_protocol.json",
+  "change_reason": "Repair wrong physical PDF page metadata; reuse identical vectors/text. All QA pairs, evidence anchors, prompts, routing and scoring settings unchanged. Prior run preserved as provisional; this is a corrected rerun, not a fresh independent holdout."
+}

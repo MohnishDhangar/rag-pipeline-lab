@@ -1,42 +1,9 @@
-"""
-LogicalRouter -- classifies an incoming question into one of the 8
-strategies built in this project (naive, multi_query, rag_fusion, hyde,
-step_back, decomposition, colbert, crag), then runs the chosen strategy
-and returns its result.
+"""Legacy LLM-based strategy classifier retained for notebook experiments.
 
-This is your own router.py, unchanged in design, with exactly one
-addition: `choose()` now wraps the routing LLM call in
-`call_with_backoff` (from rag_lab.utils), the same retry/quota-detection
-helper every other LLM call in this project already goes through. The
-router makes a real structured-output call every time `choose()` or
-`run()` is invoked, so it's just as exposed to a transient 429/500 or a
-hard TPD wall as generation or scoring is -- there's no reason for it to
-be the one call site in the project that doesn't retry.
-
-Routing here is LOGICAL, not semantic: an LLM classifies the question via
-structured output into one of 8 Literal categories, rather than nearest-
-neighbor embedding similarity -- the 8 strategies aren't different
-topical domains to embed and match against, they're different RETRIEVAL
-TECHNIQUES for the SAME corpus. Picking the right technique is a
-reasoning judgment, which is what logical routing is suited for.
-
-IMPORTANT -- the category `description` fields below are REASONED
-DEFAULTS, not yet validated against this project's actual
-eval_results.jsonl / scoring numbers. The companion notebook
-(12_router.ipynb) includes a data-driven validation step against your
-real per-(strategy, question_type) scores specifically to close this gap
--- read its output before trusting this in anything resembling
-production, and edit the descriptions below to match what your data
-actually shows.
-
-Exposes the same .retrieve()/.run() interface as every other strategy.
-One caveat worth repeating from the original docstring: routing TO
-naive/multi_query/etc FROM an eval loop that's already comparing those
-same strategies independently is circular -- the router's natural home
-is a single "production" entry point, not a 9th row competing against
-the 8 strategies it internally dispatches to.
-
-Save this file as rag_lab/strategies/router.py.
+The supported CLI/dashboard policies are constructed in rag_lab.core.factory.
+This classifier spends an extra model call and its descriptions are heuristics,
+not measured strategy guarantees. Evaluate actual routed executions against fixed
+baselines before using it for performance claims.
 """
 
 from typing import Dict, List, Literal, Optional, Protocol
@@ -108,7 +75,7 @@ class RouteQuery(BaseModel):
             "corpus at all -- e.g. it asks about something current or "
             "external to these papers (a tool/library version, a recent "
             "event), or a topic outside physics-informed ML/GNNs -- and "
-            "needs a safety net that can fall back to web search."
+            "needs corpus evidence grading and abstention when support is insufficient."
         ),
     )
 

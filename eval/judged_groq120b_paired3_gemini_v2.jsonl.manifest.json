@@ -1,0 +1,21 @@
+{
+  "schema": "provider-judge-v1",
+  "rubric": "scientific-judge-v1",
+  "input_sha256": "cae0e8581c28d5b25b4c6dde95a760da6bbb88758fbecad58ef6a2d1e8a1a87a",
+  "inference": {
+    "provider": "gemini",
+    "model": "gemini-3.6-flash",
+    "adapter_version": "provider-adapter-v2",
+    "max_output_tokens": 4096,
+    "structured_output": "provider-json-schema",
+    "cache_enabled": false,
+    "retry_policy": {
+      "version": "bounded-header-retry-v1",
+      "max_retries": 4,
+      "max_wait_seconds": 180.0,
+      "base_delay_seconds": 2.0,
+      "max_backoff_seconds": 30.0,
+      "groq_token_floor": 1000
+    }
+  }
+}
