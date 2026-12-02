@@ -17,16 +17,17 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import RunnableLambda
 
 from rag_lab.core.cache import ResponseCache
+from .cloud import CloudSettings, cloud_session, gemini_request, gemini_text, gemini_usage
 from .rate_limits import (RetryPolicy, RETRYABLE_STATUS, known_cooldown,
                           retry_delay, headers_lower, retry_after)
 from .gpt_adapter import (
     GPTTransport, InferenceError, _convert, build_chat_model as oauth_model, parse_object,
 )
 
-PROVIDERS = ("chatgpt_oauth", "groq", "gemini")
+PROVIDERS = ("chatgpt_oauth", "groq", "gemini", "gemini_cloud")
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 MODEL_ENV = {"chatgpt_oauth": "RAG_GPT_MODEL", "groq": "RAG_GROQ_MODEL",
-             "gemini": "RAG_GEMINI_MODEL"}
+             "gemini": "RAG_GEMINI_MODEL", "gemini_cloud": "RAG_CLOUD_MODEL"}
 ADAPTER_VERSION = "provider-adapter-v2"
 LOG = logging.getLogger(__name__)
 MAX_OUTPUT_TOKENS = 4096
@@ -47,9 +48,11 @@ def resolve_model(provider, model=None):
     model = model or os.getenv(MODEL_ENV[provider])
     if not model and provider == "groq":
         model = DEFAULT_GROQ_MODEL
+    if not model and provider == 'gemini_cloud':
+        model = 'gemini-3.5-flash-lite'
     if not model:
         raise ValueError(f"Set {MODEL_ENV[provider]} or specify an explicit model")
-    if provider == "gemini":
+    if provider in ('gemini', 'gemini_cloud'):
         model = model.removeprefix("models/")
         if not re.fullmatch(r"[A-Za-z0-9._-]+", model):
             raise ValueError("Invalid Gemini model identifier")
@@ -61,7 +64,8 @@ def inference_identity(provider, model):
             "max_output_tokens": None if provider == "chatgpt_oauth" else output_budget(),
             "structured_output": "prompt-json" if provider == "chatgpt_oauth" else "provider-json-schema",
             "cache_enabled": bool(os.getenv("RAG_GPT_CACHE" if provider == "chatgpt_oauth" else "RAG_LLM_CACHE")),
-            **({"retry_policy": RetryPolicy.from_env().identity()} if provider != "chatgpt_oauth" else {})}
+            **({"retry_policy": RetryPolicy.from_env().identity()} if provider != "chatgpt_oauth" else {}),
+            **({'cloud': CloudSettings.from_env().identity()} if provider == 'gemini_cloud' else {})}
 
 def _schema(value):
     return value.model_json_schema() if hasattr(value, "model_json_schema") else copy.deepcopy(value)
@@ -70,14 +74,17 @@ class APITransport:
     """Non-streaming API transport with bounded retries; never changes model."""
     def __init__(self, provider, model, *, http=None, api_key=None, retry_policy=None,
                  sleep=None, clock=None, jitter=None):
-        if provider not in ("groq", "gemini"):
-            raise ValueError("APITransport requires groq or gemini")
+        if provider not in ('groq', 'gemini', 'gemini_cloud'):
+            raise ValueError('APITransport requires an API provider')
         self.provider, self.model = provider, resolve_model(provider, model)
         self.max_output_tokens = output_budget()
-        self.http = http or requests.Session()
-        self.api_key = api_key or (os.getenv("GROQ_API_KEY") if provider == "groq"
+        self.cloud = CloudSettings.from_env() if provider == 'gemini_cloud' else None
+        if self.cloud and api_key:
+            raise ValueError('Cloud Gemini uses Application Default Credentials')
+        self.http = http if self.cloud else http or requests.Session()
+        self.api_key = None if self.cloud else api_key or (os.getenv("GROQ_API_KEY") if provider == "groq"
                                   else os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
-        if not self.api_key:
+        if not self.cloud and not self.api_key:
             raise ValueError("Set GROQ_API_KEY" if provider == "groq" else "Set GEMINI_API_KEY or GOOGLE_API_KEY")
         self.calls = 0  # all actual HTTP attempts, including rejected requests
         self.successful_responses = 0
@@ -92,6 +99,12 @@ class APITransport:
         self._cooldown_until = 0.0
         self.cache_hits = 0
         self.usage_totals = dict(input_tokens=0, output_tokens=0, total_tokens=0)
+        self.ambiguous_failures = 0
+        self.timeout_events = 0
+        self.spend = None
+        self.spend_key = None
+        if self.cloud:
+            self.usage_totals.update(thinking_tokens=0, cached_input_tokens=0, flex_responses=0)
         self.cache = ResponseCache(os.environ["RAG_LLM_CACHE"]) if os.getenv("RAG_LLM_CACHE") else None
 
     def _request(self, items, instructions, schema):
@@ -104,14 +117,10 @@ class APITransport:
                     "name": "rag_result", "strict": False, "schema": schema}}
             return ("https://api.groq.com/openai/v1/chat/completions",
                     {"Authorization": "Bearer " + self.api_key}, payload)
-        contents = [{"role": "model" if m["role"] == "assistant" else "user",
-                     "parts": [{"text": m["content"]}]} for m in items]
-        config = {"maxOutputTokens": self.max_output_tokens}
-        if schema is not None:
-            config.update(responseMimeType="application/json", responseJsonSchema=schema)
-        payload = {"contents": contents, "generationConfig": config}
-        if instructions:
-            payload["systemInstruction"] = {"parts": [{"text": instructions}]}
+        payload = gemini_request(items, instructions, schema, self.max_output_tokens)
+        if self.cloud:
+            return (f'{self.cloud.endpoint}/{self.cloud.resource}/publishers/google/models/{self.model}:generateContent',
+                    self.cloud.headers(), payload)
         return (f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",
                 {"x-goog-api-key": self.api_key}, payload)
 
@@ -126,20 +135,24 @@ class APITransport:
                      "output_tokens": raw.get("completion_tokens", 0),
                      "total_tokens": raw.get("total_tokens", 0)}
         else:
-            candidate = data["candidates"][0]
-            if candidate.get("finishReason") != "STOP":
-                raise InferenceError("Gemini response incomplete or blocked", code="incomplete_response")
-            text = "".join(p.get("text", "") for p in candidate["content"]["parts"]
-                           if not p.get("thought"))
-            raw = data.get("usageMetadata") or {}
-            usage = {"input_tokens": raw.get("promptTokenCount", 0),
-                     "output_tokens": raw.get("candidatesTokenCount", 0) + raw.get("thoughtsTokenCount", 0),
-                     "total_tokens": raw.get("totalTokenCount", 0)}
+            text = gemini_text(data)
+            raw = gemini_usage(data)
+            usage = raw if self.cloud else {key: raw[key] for key in ('input_tokens', 'output_tokens', 'total_tokens')}
         if not isinstance(text, str) or not text.strip():
             raise InferenceError(f"{self.provider} returned no answer text", code="empty_response")
         return text, usage
 
     def _post_with_retry(self, url, headers, payload):
+        auth_errors = ()
+        if self.cloud and self.http is None:
+            self.http = cloud_session(self.cloud.project)
+        if self.cloud:
+            try:
+                from google.auth.exceptions import GoogleAuthError
+            except ImportError:
+                pass  # Test transports can be supplied without the optional Cloud extra.
+            else:
+                auth_errors = (GoogleAuthError,)
         policy = self.retry_policy
         spent = 0.0
         cooldown = max(0.0, self._cooldown_until - self._clock())
@@ -153,6 +166,10 @@ class APITransport:
             self.cooldown_wait_seconds += cooldown
             spent += cooldown
         for attempt in range(policy.max_retries + 1):
+            if self.spend:
+                from rag_lab.evaluation.spend import request_estimate
+                # Reserve Standard rates for Flex until the response confirms routing.
+                self.spend_key = self.spend.reserve(request_estimate(self.model, 'standard', payload))
             self.calls += 1
             if attempt:
                 self.retry_attempts += 1
@@ -160,23 +177,32 @@ class APITransport:
             try:
                 response = self.http.post(
                     url, headers={**headers, "Content-Type": "application/json"},
-                    json=payload, timeout=(20, 240))
+                    json=payload, timeout=(20, self.cloud.timeout_seconds + 5 if self.cloud else 240))
             except requests.ConnectTimeout:
                 # Requests documents ConnectTimeout as safe to retry.
                 status = None
+                self.timeout_events += 1
+                if self.spend:
+                    self.spend.settle(self.spend_key, 0)
                 error = InferenceError(f"{self.provider} connection timed out",
                                        code="transport_error")
             except requests.RequestException as exc:
                 # A read timeout/disconnect may have incurred billable inference.
                 # Do not silently duplicate an ambiguous POST.
+                self.ambiguous_failures += 1
+                self.timeout_events += int(isinstance(exc, requests.Timeout))
                 raise InferenceError(f"{self.provider} transport interrupted: {type(exc).__name__}",
-                                     code="transport_error") from None
+                                     code='ambiguous_transport' if self.cloud else 'transport_error') from None
+            except auth_errors:
+                raise InferenceError('Could not authenticate Cloud Gemini request', code='authentication') from None
             else:
                 response_headers = headers_lower(response.headers)
                 if response.ok:
                     self._cooldown_until = self._clock() + known_cooldown(
                         self.provider, response_headers, policy)
                     return response
+                if self.spend:
+                    self.spend.settle(self.spend_key, 0)
                 status = response.status_code
                 if status == 429:
                     self.rate_limit_events += 1
@@ -208,7 +234,10 @@ class APITransport:
         url, headers, payload = self._request(input, instructions, schema)
         # Do not cache unvalidated structured output. A schema-invalid response
         # must never poison subsequent grading retries.
-        key = self.cache.key(self.provider + ":" + self.model, payload) if self.cache and schema is None else None
+        namespace = self.provider + ':' + self.model
+        if self.cloud:
+            namespace += ':' + json.dumps(self.cloud.identity(), sort_keys=True)
+        key = self.cache.key(namespace, payload) if self.cache and schema is None else None
         if key:
             cached = self.cache.get(key)
             if cached:
@@ -216,12 +245,27 @@ class APITransport:
                 return cached[0], {**cached[1], "cached": True}
         response = self._post_with_retry(url, headers, payload)
         try:
-            text, usage = self._decode(response.json())
-        except (KeyError, IndexError, TypeError, ValueError) as exc:
+            data = response.json()
+            if self.cloud:
+                cloud_usage = gemini_usage(data)
+                for field in self.usage_totals:
+                    self.usage_totals[field] += cloud_usage.get(field, 0)
+                is_flex = cloud_usage['traffic_type'] == 'ON_DEMAND_FLEX'
+                self.usage_totals['flex_responses'] += int(is_flex)
+                if self.spend and cloud_usage['total_tokens']:
+                    from rag_lab.evaluation.spend import estimate
+                    self.spend.settle(self.spend_key, estimate(
+                        self.model, 'flex' if is_flex else 'standard',
+                        cloud_usage['input_tokens'], cloud_usage['output_tokens']))
+                if self.cloud.tier == 'flex' and not is_flex:
+                    raise InferenceError('Cloud Gemini did not confirm ON_DEMAND_FLEX; check routing and billing', code='wrong_traffic_type')
+            text, usage = self._decode(data)
+        except (KeyError, IndexError, TypeError, ValueError, AttributeError):
             raise InferenceError(f"{self.provider} invalid response", code="invalid_response") from None
         self.successful_responses += 1
-        for field in self.usage_totals:
-            self.usage_totals[field] += usage[field]
+        if not self.cloud:
+            for field in self.usage_totals:
+                self.usage_totals[field] += usage[field]
         if key:
             self.cache.put(key, text, usage)
         return text, usage
@@ -299,7 +343,11 @@ def usage_snapshot(llm):
             "cache_hits": getattr(transport, "cache_hits", 0),
             **{k: getattr(transport, k, 0) for k in ("successful_responses", "retry_attempts",
                  "rate_limit_events", "retry_wait_seconds", "cooldown_wait_seconds")},
-            **{k: totals.get(k, 0) for k in ("input_tokens", "output_tokens", "total_tokens")}}
+            **{k: totals.get(k, 0) for k in ("input_tokens", "output_tokens", "total_tokens")},
+            **({key: totals[key] for key in ('thinking_tokens', 'cached_input_tokens', 'flex_responses')}
+               if 'flex_responses' in totals else {}),
+            **({key: getattr(transport, key) for key in ('ambiguous_failures', 'timeout_events')}
+               if getattr(transport, 'cloud', None) else {})}
 
 def usage_delta(llm, before):
     after = usage_snapshot(llm)

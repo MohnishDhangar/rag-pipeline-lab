@@ -12,6 +12,7 @@ class RAGResult:
     sources: list[dict]
     latency_ms: float
     trace: dict = field(default_factory=dict)
+    generation_status: str = "answered"
 
     def to_dict(self): return asdict(self)
 
@@ -45,6 +46,8 @@ class TraceableStrategy:
         self.last_contexts = []
         transport=getattr(getattr(self,"llm",None),"_transport",None)
         before=getattr(transport,"calls",0)
+        cache_before=getattr(transport,"cache_hits",0)
+        usage_before=dict(getattr(transport,"usage_totals",{}))
         start = time.perf_counter()
         answer = self.run(question)
         docs = self.last_contexts
@@ -53,4 +56,8 @@ class TraceableStrategy:
                          contexts=[getattr(d,"page_content",str(d)) for d in docs],
                          sources=[source_record(d) for d in docs],
                          latency_ms=round(1000*(time.perf_counter()-start),2),
-                         trace={"gpt_requests":getattr(transport,"calls",0)-before})
+                         trace={"gpt_requests":getattr(transport,"calls",0)-before,
+                                "cache_hits":getattr(transport,"cache_hits",0)-cache_before,
+                                "usage":{k:v-usage_before.get(k,0) for k,v in
+                                         getattr(transport,"usage_totals",{}).items()}},
+                         generation_status="answered" if docs else "abstained")

@@ -36,8 +36,9 @@ def passage_id(paper_id, source, page_index, text):
 
 class PaperRegistry:
     def __init__(self, papers):
+        self.papers = list(papers)
         self.by_filename = {}
-        for paper in papers:
+        for paper in self.papers:
             name = paper["short_id"]
             matches = [paper.get("file"), paper.get("title"), *ALIASES.get(name, [])]
             for label in filter(None,matches):

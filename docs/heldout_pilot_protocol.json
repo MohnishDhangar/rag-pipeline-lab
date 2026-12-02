@@ -1,0 +1,58 @@
+{
+  "schema": "frozen-answer-routing-pilot-v1",
+  "dataset": "eval/new_papers_reviewed.json",
+  "dataset_sha256": "fe1e0b08ed2bc9d52ff44caf0b06e26f6df6caf466eb788f693d63a0de75e8e6",
+  "freeze_file": "eval/new_papers_reviewed.freeze.json",
+  "freeze_sha256": "685f9ca0f30f99b60bf2489babc075fba50d1b324c217dae51f02a73e6533941",
+  "corpus_sha256": "5aadfa1ff32a0c4804be01a3c43eede9ed3780bd9170a34e5703378c7f2bb495",
+  "question_count": 12,
+  "question_ids": [
+    "np_fno_kernel",
+    "np_fno_resolution",
+    "np_deeponet_inputs",
+    "np_deeponet_errors",
+    "np_pino_resolutions",
+    "np_pino_finetune",
+    "np_mp_pde_pushforward",
+    "np_mp_pde_bundling",
+    "np_pinn_grad_failure",
+    "np_pinn_grad_weighting",
+    "np_cross_operators",
+    "np_cross_optimization"
+  ],
+  "fixed_arms": [
+    "dense:naive",
+    "dense:crag",
+    "colbert:naive",
+    "colbert:crag"
+  ],
+  "router_arm": "dense:heuristic_controller",
+  "generator_model": "gpt-6-sol",
+  "judge_model": "gpt-6-sol",
+  "crag_max_grades": 2,
+  "controller_grader_budget": 1,
+  "controller_require_colbert": true,
+  "verify_on_warning": false,
+  "response_cache_enabled": false,
+  "primary_utility": {
+    "quality": "judge_answer_correctness",
+    "lambda_calls": 0.025,
+    "lambda_seconds": 0,
+    "abstention_quality": 0
+  },
+  "secondary_metrics": [
+    "answer_rate",
+    "faithfulness",
+    "citation_support",
+    "p50_latency_ms",
+    "p95_latency_ms",
+    "route_counts"
+  ],
+  "bootstrap": {
+    "unit": "question",
+    "seed": 42,
+    "repetitions": 2000
+  },
+  "interpretation": "Small descriptive pilot. No tuning on these outputs; no claim of general routing superiority. Same-model judging is not independent ground truth; paper clustering limits question-bootstrap inference.",
+  "review_scope": "User-approved question-answer pairs; exact evidence anchors checked automatically; independent full-PDF audit not asserted."
+}

@@ -27,24 +27,40 @@ class JudgeScores(BaseModel):
     citation_support: float = Field(ge=0, le=1)
     reason: str
 
-def evaluate_row(row, transport=None):
-    llm = transport or build_transport(*judge_selection())
+def judge_items(row):
     content = json.dumps({
         "question":row["question"], "reference":row.get("ground_truth"),
         "answer":row["answer"],"evidence":row.get("contexts",[]),
         "sources":row.get("sources",[]),
     },ensure_ascii=False)
-    items=[{"role":"user","content":content}]
+    return [{"role":"user","content":content}]
+
+
+def evaluate_row(row, transport=None):
+    llm = transport or build_transport(*judge_selection())
+    items = judge_items(row)
     if hasattr(llm,"generate_structured"):
         text, usage=llm.generate_structured(items,SYSTEM,JudgeScores)
     else:
         text, usage=llm.generate(items,instructions=SYSTEM)
+    return judge_scores(text, llm.model, getattr(llm, 'provider', 'chatgpt_oauth'), usage)
+
+
+def judge_scores(text, model, provider, usage, *, strict=False):
     parsed = parse_object(text)
     keys = ["faithfulness","answer_correctness","answer_relevance","citation_support"]
     for key in keys:
         v = parsed.get(key)
         if isinstance(v,bool) or not isinstance(v,(float,int)) or not (0 <= v <= 1):
             raise ValueError("Invalid judge score for "+key)
-    return {"judge_version":RUBRIC_VERSION, "model":llm.model, "judge_provider":getattr(llm,"provider","chatgpt_oauth"),
-            **{k:float(parsed[k]) for k in keys}, "reason":str(parsed.get("reason","")),
+    if strict:
+        if parsed.keys() != JudgeScores.model_fields.keys():
+            raise ValueError('Judge response fields do not match the schema')
+        scores = JudgeScores.model_validate(parsed, strict=True)
+        if not scores.reason.strip():
+            raise ValueError('Judge reason must contain text')
+        values = scores.model_dump()
+    else:
+        values = {**{k:float(parsed[k]) for k in keys}, 'reason': str(parsed.get('reason', ''))}
+    return {"judge_version":RUBRIC_VERSION, "model":model, "judge_provider":provider, **values,
             "judge_usage":usage}

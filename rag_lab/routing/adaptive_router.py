@@ -3,7 +3,7 @@ from pathlib import Path
 from .query_features import features, FEATURE_NAMES
 
 class AdaptiveRouter:
-    def __init__(self, strategies, model_path=None, default="naive", threshold=0.40):
+    def __init__(self, strategies, model_path=None, default="naive", threshold=0.40, backend=None):
         if not strategies: raise ValueError("At least one strategy required")
         self.strategies = strategies
         self.default = default if default in strategies else next(iter(strategies))
@@ -14,6 +14,14 @@ class AdaptiveRouter:
             import joblib
             # Only load trusted locally generated joblib artifacts, never user uploads.
             artifact=joblib.load(Path(model_path))
+            if artifact.get("schema") != "strategy-router-v2":
+                raise ValueError("Retrain router with fingerprint-matched scores and measured costs")
+            if backend is not None and artifact.get("backend") != backend:
+                raise ValueError("Router backend differs from training backend")
+            if not set(artifact["strategies"]).issubset(strategies):
+                raise ValueError("Router strategy portfolio is unavailable")
+            self.default=artifact.get('default',self.default)
+            self.threshold=artifact.get('confidence_threshold',self.threshold)
             if artifact["features"] != FEATURE_NAMES:
                 raise ValueError("Router feature contract mismatch")
             self.estimator=artifact["model"]

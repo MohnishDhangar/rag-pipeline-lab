@@ -15,7 +15,7 @@ from rag_lab.retrieval.colbert_manifest import validate_manifest
 
 
 def check(root, *, query=None, k=4, expected_chunks=None, strict_manifest=False,
-          paper_id=None):
+          paper_id=None, registry_path=None):
     root=Path(root)
     data=root/"data"
     with (data/"id_to_text.json").open(encoding="utf8") as f:
@@ -23,7 +23,12 @@ def check(root, *, query=None, k=4, expected_chunks=None, strict_manifest=False,
     with (data/"id_to_metadata.json").open(encoding="utf8") as f:
         metadata=json.load(f)
     validate_mappings(texts,metadata)
-    registry=PaperRegistry.from_eval(json.loads((root/"eval"/"eval_set.json").read_text()))
+    if registry_path:
+        registry=PaperRegistry(json.loads(Path(registry_path).read_text()))
+    elif (root/'config/papers.json').exists():
+        registry=PaperRegistry(json.loads((root/'config/papers.json').read_text()))
+    else:
+        registry=PaperRegistry.from_eval(json.loads((root/"eval"/"eval_set.json").read_text()))
     source_counts={}
     unresolved=[]
     for chunk_id,meta in metadata.items():
@@ -79,10 +84,11 @@ def main():
     p.add_argument("--expected-chunks",type=int,default=576)
     p.add_argument("--strict-manifest",action="store_true")
     p.add_argument("--paper-id",help="Limit live query to this canonical paper ID")
+    p.add_argument('--registry',type=Path,help='Independent corpus registry for an isolated index root')
     a=p.parse_args()
     print(json.dumps(check(a.root,query=a.query,k=a.k,
                            expected_chunks=a.expected_chunks,
                            strict_manifest=a.strict_manifest,
-                           paper_id=a.paper_id),indent=2))
+                           paper_id=a.paper_id,registry_path=a.registry),indent=2))
 
 if __name__=="__main__":main()

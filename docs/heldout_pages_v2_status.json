@@ -1,0 +1,9 @@
+{
+  "status": "paused_by_user",
+  "protocol": "docs/heldout_pages_v2_protocol.json",
+  "planned_executions": 60,
+  "embedding_calls_for_repair": 0,
+  "reason": "User requested halting development to edit resume",
+  "last_provider_error": "subscription_sharing_usage_limit_exceeded",
+  "saved_fixed_executions": 0
+}

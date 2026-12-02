@@ -78,13 +78,13 @@ def judge_file(input_path, output_path, *, provider=None, model=None, transport=
         count+=1
     return count
 
-def main():
+def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--input",type=Path,required=True)
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--judge-provider",choices=("chatgpt_oauth","groq","gemini"))
     p.add_argument("--judge-model")
-    a=p.parse_args()
+    a=p.parse_args(argv)
     print("New judged rows:",judge_file(a.input,a.output,provider=a.judge_provider,model=a.judge_model))
 
 if __name__=="__main__":

@@ -22,8 +22,10 @@ def test_training_requires_real_scored_examples(tmp_path):
                                 answer_correctness=.9)],tmp_path/"model.joblib")
 
 def test_preparation_chooses_lower_call_count_on_tie():
-    gen=[{"strategy":n,"backend":"dense","id":"1","question":"What is PINN?","answer":"A"}
+    from rag_lab.evaluation.identity import row_fingerprint, RUBRIC_VERSION
+    gen=[{"strategy":n,"backend":"dense","id":"1","question":"What is PINN?","answer":"A",
+          "contexts":["Evidence"],"trace":{"gpt_requests":1 if n=="naive" else 5}}
          for n in ("naive","decomposition")]
-    scores=[{"strategy":n,"backend":"dense","id":"1","answer_correctness":.8}
-            for n in ("naive","decomposition")]
+    scores=[{"strategy":r["strategy"],"backend":"dense","id":"1","answer_correctness":.8,
+             "input_fingerprint":row_fingerprint(r),"judge_version":RUBRIC_VERSION} for r in gen]
     assert prepare_rows(gen,scores)[0][2]=="naive"

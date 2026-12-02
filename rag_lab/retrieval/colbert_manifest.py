@@ -1,6 +1,7 @@
 """Hash the exact ID/text/metadata mapping embedded by the ColBERT indexer.
 
-A valid manifest is written ONLY after PyLate successfully indexes documents.
+A valid manifest follows a successful PyLate build, or a verified metadata-only
+migration that proves unchanged passage text and identical vector index files.
 Existing indexes without manifests remain usable but are NOT independently
 verified as having been built from the current texts. Rebuild intentionally.
 """
@@ -20,10 +21,14 @@ def manifest_path(root):
     return Path(root)/"data"/"colbert_manifest.json"
 
 
-def write_manifest(root,texts,metadata,*,model_name):
+def write_manifest(root,texts,metadata,*,model_name,corpus_sha256=None,revision=None):
     record={"schema":"colbert-index-manifest-v1",
             "model":model_name,"chunks":len(texts),
             "mapping_sha256":fingerprint(texts,metadata)}
+    if corpus_sha256:
+        record['corpus_sha256']=corpus_sha256
+    if revision:
+        record['revision']=revision
     manifest_path(root).write_text(json.dumps(record,indent=2)+"\n",encoding="utf-8")
     return record
 
@@ -40,4 +45,6 @@ def validate_manifest(root,texts,metadata,*,strict=False):
     if record["chunks"]!=len(texts) or record["mapping_sha256"]!=fingerprint(texts,metadata):
         raise ValueError("ColBERT indexed text/metadata fingerprint mismatch; rebuild index")
     return {"status":"matched","model":record["model"],
-            "mapping_sha256":record["mapping_sha256"]}
+            "corpus_sha256":record.get('corpus_sha256'),
+            "mapping_sha256":record["mapping_sha256"],
+            **({'revision': record['revision']} if 'revision' in record else {})}

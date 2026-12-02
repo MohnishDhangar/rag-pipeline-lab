@@ -38,7 +38,15 @@ def requested_sources(question: str, registry=None) -> SourceRequest:
     text=" ".join(str(question).split())
     found=[]
     matching=[]
-    for paper_id,aliases in EXPLICIT_NAMES.items():
+    names={key:list(value) for key,value in EXPLICIT_NAMES.items()}
+    if registry is not None:
+        for paper in registry.papers:
+            aliases=names.setdefault(paper['short_id'],[])
+            # Full titles and audited aliases are safe; ambiguous surname matching is not.
+            if paper.get('title'):
+                aliases.append(paper['title'])
+            aliases.extend(paper.get('aliases',[]))
+    for paper_id,aliases in names.items():
         if registry is not None and paper_id not in set(registry.by_filename.values()):
             continue
         for alias in aliases:
@@ -51,7 +59,9 @@ def requested_sources(question: str, registry=None) -> SourceRequest:
     # denotes. Users may supply this information explicitly via a source list
     # in a future multi-turn interface; evaluation labels are not that list.
     scope=bool(SCOPE_REFERENCES.search(text))
-    return SourceRequest(tuple(found),scope and len(found)<2,tuple(matching))
+    needed=(3 if re.search(r'\b(?:all three papers|three papers in this batch)\b',text,re.I)
+            else 1 if re.search(r"\bthis paper(?:'s)?\b",text,re.I) else 2)
+    return SourceRequest(tuple(found),scope and len(found)<needed,tuple(matching))
 
 
 def document_key(doc):

@@ -16,7 +16,7 @@ class AdaptiveV2Strategy(TraceableStrategy):
 
     def run_with_trace(self,question):
         decision=decide(question,colbert_available="colbert" in self.stores,
-                        max_grader_calls=self.max_grader_calls)
+                        max_grader_calls=self.max_grader_calls,registry=self.registry)
         store=self.stores[decision.backend]
         if decision.strategy=="crag":
             delegate=CRAGStrategy(store,self.llm,registry=self.registry,
