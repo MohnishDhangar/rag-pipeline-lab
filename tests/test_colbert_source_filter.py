@@ -7,12 +7,17 @@ import pytest
 from rag_lab.knowledge.paper_registry import PaperRegistry
 from rag_lab.retrieval.colbert_backend import ColBERTVectorStoreShim
 from rag_lab.retrieval.provenance import ProvenanceStore
+from rag_lab.retrieval.scoped_colbert import ScopedColBERT
 from rag_lab.retrieval.source_aware import SourceAwareRetriever
 
 
 class QueryModel:
+    def __init__(self):
+        self.queries = []
+
     def encode(self,queries,**kwargs):
         assert kwargs["is_query"]
+        self.queries.extend(queries)
         return [[1.0]]
 
 class SubsetRetriever:
@@ -67,3 +72,23 @@ def test_source_aware_colbert_recovers_requested_papers_not_in_global_top28():
     assert trace["requested_papers"]==["ntk_pinn","orig_pinn"]
     assert not trace["missing_requested_papers"]
     assert any(call["subset"]==["chunk_5"] for call in search.calls)
+
+
+def test_scoped_colbert_cleans_queries_and_balances_named_papers():
+    backend, search = make_store()
+    backend.id_to_metadata['chunk_5']['id'] = 'orig_pinn:evidence'
+    registry = PaperRegistry([
+        {'short_id': 'ntk_pinn', 'file': 'ntk.pdf'},
+        {'short_id': 'orig_pinn', 'file': 'orig.pdf'},
+    ])
+    scoped = ScopedColBERT(backend, registry)
+    question = 'How do NTK-PINN and Raissi et al. impose boundary conditions?'
+
+    assert scoped.search(question, 2) == ['chunk_0', 'orig_pinn:evidence']
+    assert backend.model.queries == ['How do and impose boundary conditions?'] * 2
+    assert search.calls[-1]['subset'] == ['chunk_5']
+
+    ambiguous = 'How does training differ across these papers and NTK-PINN?'
+    assert scoped.search(ambiguous, 2) == ['chunk_0', 'chunk_1']
+    assert backend.model.queries[-1] == ambiguous
+    assert search.calls[-1]['subset'] is None

@@ -35,20 +35,40 @@ def check_support(question, answer, contexts, transport=None):
             "usage":usage,"gpt_requests":getattr(llm,"calls",before+int(not usage.get("cached")))-before}
 
 class EvidenceAwarePipeline:
-    def __init__(self, strategy, *, verify_on_warning=False, verifier=None):
+    def __init__(self, strategy, *, verify_on_warning=False, verifier=None, registry=None,
+                 legacy_scope=False):
         self.strategy=strategy
+        self.registry=registry or getattr(strategy, 'registry', None) or getattr(
+            getattr(strategy, 'retriever', None), 'registry', None)
+        self.legacy_scope=legacy_scope
         self.verify_on_warning=verify_on_warning
         self.verifier=verifier if verifier is not None else getattr(getattr(strategy,'llm',None),'_transport',None)
 
     def run_with_trace(self, question, *, cross_document=None):
         start=time.perf_counter()
-        if cross_document is None:
+        request=None
+        if self.registry is not None and not self.legacy_scope:
+            from rag_lab.copilot.scope import Query, resolve
+            request=resolve(Query(question=question), self.registry)
+        elif cross_document is None and self.legacy_scope:
             from rag_lab.retrieval.query_router import classify_question
             cross_document=classify_question(question).question_type=="cross_document"
-        result=self.strategy.run_with_trace(question)
-        verdict=assess(result,cross_document=cross_document,require_citations=True)
+        if request and request.unresolved_scope:
+            from .trace import RAGResult
+            result=RAGResult(question, '', type(self.strategy).__name__, [], [], 0, {'gpt_requests': 0})
+        elif request and hasattr(self.strategy, 'run_with_request'):
+            result=self.strategy.run_with_request(request)
+        else:
+            result=self.strategy.run_with_trace(question)
+        if request:
+            result.trace['required_papers']=list(request.paper_ids)
+            result.trace['missing_required_papers']=list(request.missing(s.get('paper_id') for s in result.sources))
+            result.trace['scope_clarification']=request.ambiguity
+        verdict=assess(result,cross_document=cross_document,require_citations=True,request=request)
         result.trace["reliability"]=asdict(verdict)
         if verdict.action=="abstain":
+            # Benchmark consumers recognize this sentinel. Keep the actionable
+            # clarification in the structured trace and the search response.
             result.answer="Insufficient retrieved evidence to answer this question."
             result.generation_status="abstained"
         elif verdict.action=="verify" and self.verify_on_warning:

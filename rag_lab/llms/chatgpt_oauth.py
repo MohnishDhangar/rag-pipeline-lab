@@ -4,7 +4,6 @@ import base64, hashlib, json, os, secrets, tempfile, threading, time, uuid, webb
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
-import jwt
 import requests
 
 AUTH = "https://auth.openai.com"
@@ -47,6 +46,15 @@ class CredentialStore:
 
 class OAuthSession:
     def __init__(self, store=None, http=None):
+        # A minimal offline installation omits this extra. Fail before
+        # creating credential files, starting a login or making a request.
+        try:
+            import jwt
+            if 'RS256' not in jwt.algorithms.get_default_algorithms():
+                raise ImportError('RS256 unavailable')
+        except (ImportError, AttributeError) as error:
+            raise AuthenticationError('Install rag_lab[oauth] for ChatGPT OAuth with RS256.') from error
+        self.jwt = jwt
         self.store, self.http = store or CredentialStore(), http or requests.Session()
         self._lock = threading.Lock()
 
@@ -60,8 +68,8 @@ class OAuthSession:
         discovery = self.http.get(AUTH + "/.well-known/openid-configuration", timeout=20)
         discovery.raise_for_status()
         settings = discovery.json()
-        signing_key = jwt.PyJWKClient(settings["jwks_uri"]).get_signing_key_from_jwt(token)
-        claims = jwt.decode(token, signing_key.key, algorithms=["RS256"], audience=client_id,
+        signing_key = self.jwt.PyJWKClient(settings["jwks_uri"]).get_signing_key_from_jwt(token)
+        claims = self.jwt.decode(token, signing_key.key, algorithms=["RS256"], audience=client_id,
                             issuer=settings["issuer"], options={"require":["exp","iss","aud","sub"]})
         if nonce is not None and claims.get("nonce") != nonce:
             raise AuthenticationError("OIDC nonce mismatch")

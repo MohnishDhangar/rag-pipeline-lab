@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}Sign in{% endblock %}
+{% block main %}
+<main id="main" class="login">
+  <section>
+    <div class="eyebrow">Scientific literature</div>
+    <h1>Search the papers.<br>Check the source.</h1>
+    <p>Find original passages, compare studies and inspect the exact PDF page behind each result.</p>
+    <form method="post" action="/login">
+    {% if fixture %}
+      <label for="credential">Local demo reader</label>
+      <select name="credential" id="credential"><option value="Ada">Ada · All three papers</option><option value="Ben">Ben · One paper</option></select>
+      <button class="primary">Open demo</button>
+    {% else %}
+      <label for="credential">Private access token</label>
+      <input name="credential" id="credential" type="password" required autocomplete="current-password">
+      <button class="primary">Sign in</button>
+    {% endif %}
+    </form>
+  </section>
+</main>
+{% endblock %}

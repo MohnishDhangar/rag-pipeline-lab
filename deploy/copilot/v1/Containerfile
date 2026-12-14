@@ -1,0 +1,19 @@
+# Supply an approved local image pinned by digest. It must already contain
+# Python 3.14, pip, FTS5, Poppler and libseccomp. No network during the build.
+ARG BASE
+FROM ${BASE} AS wheel_install
+COPY requirements.lock /build/requirements.lock
+COPY wheelhouse/ /build/wheels/
+RUN --network=none python -m venv /opt/rag-lab && \
+    /opt/rag-lab/bin/python -m pip install --no-index --require-hashes --only-binary=:all: \
+        --find-links=/build/wheels -r /build/requirements.lock && \
+    /opt/rag-lab/bin/python -m pip check && \
+    /opt/rag-lab/bin/python -I -c "from importlib.metadata import version; assert version('rag_lab') == '0.3.0rc3'; import rag_lab.application.research"
+FROM ${BASE}
+COPY --from=wheel_install /opt/rag-lab/ /opt/rag-lab/
+LABEL org.opencontainers.image.version="0.3.0rc3"
+ENV HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false \
+    OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+USER 10001:10001
+WORKDIR /tmp
+ENTRYPOINT ["/opt/rag-lab/bin/python","-I","-B","-m","rag_lab.cli","serve","--store","/srv/rag-lab/store","--settings","/etc/rag-lab/access.json","--port","8877"]

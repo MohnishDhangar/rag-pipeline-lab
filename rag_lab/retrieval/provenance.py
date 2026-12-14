@@ -18,6 +18,9 @@ class ProvenanceStore:
     def similarity_search(self, query, k=4, **kwargs):
         return self._decorate(self.base.similarity_search(query,k=k,**kwargs))
 
+    def similarity_search_pair(self, requests, **kwargs):
+        return [self._decorate(group) for group in self.base.similarity_search_pair(requests, **kwargs)]
+
     def as_retriever(self, search_kwargs=None):
         return _ProvenanceRetriever(self,
             self.base.as_retriever(search_kwargs=search_kwargs))

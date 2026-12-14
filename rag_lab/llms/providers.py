@@ -17,7 +17,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import RunnableLambda
 
 from rag_lab.core.cache import ResponseCache
-from .cloud import CloudSettings, cloud_session, gemini_request, gemini_text, gemini_usage
+from .cloud import CloudSettings, block_legacy_paid_cloud, cloud_quota_failure, gemini_request, gemini_text, gemini_usage
 from .rate_limits import (RetryPolicy, RETRYABLE_STATUS, known_cooldown,
                           retry_delay, headers_lower, retry_after)
 from .gpt_adapter import (
@@ -145,7 +145,7 @@ class APITransport:
     def _post_with_retry(self, url, headers, payload):
         auth_errors = ()
         if self.cloud and self.http is None:
-            self.http = cloud_session(self.cloud.project)
+            block_legacy_paid_cloud()
         if self.cloud:
             try:
                 from google.auth.exceptions import GoogleAuthError
@@ -201,11 +201,20 @@ class APITransport:
                     self._cooldown_until = self._clock() + known_cooldown(
                         self.provider, response_headers, policy)
                     return response
+                status = response.status_code
+                if self.cloud and (status >= 500 or status == 408):
+                    # The server may have accepted or processed this POST. Keep its
+                    # reservation and let the operator reconcile the attempt.
+                    self.ambiguous_failures += 1
+                    raise InferenceError(f"Cloud Gemini HTTP {status}; request outcome is unknown",
+                                         code='ambiguous_transport', status=status)
                 if self.spend:
                     self.spend.settle(self.spend_key, 0)
-                status = response.status_code
                 if status == 429:
                     self.rate_limit_events += 1
+                if self.cloud and status in (403, 429) and cloud_quota_failure(response):
+                    raise InferenceError(f"Cloud Gemini HTTP {status}; explicit quota failure",
+                                         code='quota_exhausted', status=status)
                 code = {401: "authentication", 403: "permission", 429: "rate_limit"}.get(status, "http_error")
                 hint = retry_after(response_headers.get("retry-after"))
                 suffix = f"; Retry-After={hint:g}" if hint is not None else ""

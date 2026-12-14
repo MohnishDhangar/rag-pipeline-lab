@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import sys
 from importlib.metadata import distributions
@@ -11,6 +12,12 @@ from pathlib import Path
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False,
                                      separators=(',', ':')).encode()).hexdigest()
+
+
+def require_sha256(value):
+    if not isinstance(value, str) or not re.fullmatch(r'[a-f0-9]{64}', value):
+        raise ValueError('Expected a SHA-256 digest')
+    return value
 
 
 def file_digest(path):
@@ -61,6 +68,11 @@ def manifest(root, dataset, config):
     if 'colbert' in backends or any(n in ('heuristic_controller', 'adaptive_v2') for n in config['strategies']):
         for name in ('colbert_index', 'id_to_text.json', 'id_to_metadata.json', 'colbert_manifest.json'):
             artifacts[name] = snapshot(colbert_root/'data'/name)
+    if {'bounded_repair', 'comparison_evidence'}.intersection(config['strategies']):
+        from rag_lab.strategies.bounded_repair import TOKENIZER_PATH
+        for strategy in ('bounded_repair', 'comparison_evidence'):
+            if strategy in config['strategies']:
+                artifacts[strategy + '_tokenizer'] = file_digest(root / TOKENIZER_PATH)
     for key in ('graph_path', 'router_model'):
         if config.get(key):
             artifacts[key] = snapshot(config[key])

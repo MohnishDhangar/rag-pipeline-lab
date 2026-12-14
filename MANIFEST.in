@@ -1,5 +1,6 @@
 include README.md
 include docs/package_runbook.md
+include docs/copilot_runbook.md
 include dashboard/app.py
 prune data
 prune eval
@@ -7,4 +8,4 @@ prune notebooks
 prune backup
 prune rag-venv
 prune tests
-global-exclude .env .env.* *.pem *.key Gemini-api.txt *.joblib *.py[cod]
+global-exclude .env .env.* *.pem *.key Gemini-api.txt *.joblib *.py[cod] *-checkpoint.*

@@ -18,6 +18,9 @@ def _file(root, relative):
 def verify_bundle(root):
     root = Path(root).resolve()
     record = json.loads((root / 'bundle.manifest.json').read_text(encoding='utf-8'))
+    if record.get('schema') == 'rag-search-bundle-v1':
+        from rag_lab.copilot.bundles import verify_search_bundle
+        return verify_search_bundle(root)
     if record.get('schema') != 'rag-artifact-bundle-v1' or not record.get('files'):
         raise ValueError('Invalid artifact bundle manifest')
     for entry, checksum in record['files'].items():

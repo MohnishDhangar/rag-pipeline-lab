@@ -29,10 +29,11 @@ with tab_live:
     from rag_lab.core.factory import STRATEGIES
     strategy=st.selectbox("Strategy",STRATEGIES)
     controller=strategy in ('dense_mmr','heuristic_controller')
-    backend=st.selectbox("Retrieval backend",['dense'] if controller else ['dense','colbert'])
+    backends = ['colbert'] if strategy == 'comparison_evidence' else (['dense'] if controller else ['dense','colbert'])
+    backend=st.selectbox("Retrieval backend",backends)
     grader_budget=st.slider("Controller grading budget",0,2,1)
-    use_graph=st.checkbox("Augment retrieval with scientific evidence graph",value=False,disabled=controller)
-    if controller:
+    use_graph=st.checkbox("Augment retrieval with scientific evidence graph",value=False,disabled=controller or strategy == 'comparison_evidence')
+    if controller or strategy == 'comparison_evidence':
         use_graph=False
     root = artifact_root(None)
     if strategy=='learned_router' and not (root / 'data/adaptive_router.joblib').exists():

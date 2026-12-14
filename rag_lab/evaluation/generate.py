@@ -39,6 +39,10 @@ def generate(root, results, strategies, backends, model=None, limit=None, graph_
         raise ValueError("Unknown strategy or duplicate strategy aliases")
     if any(n in ('dense_mmr', 'heuristic_controller') for n in canonical) and (backends != ['dense'] or graph_path):
         raise ValueError("Adaptive retrieval/controllers require plain dense backend")
+    if 'comparison_evidence' in canonical and (backends != ['colbert'] or graph_path):
+        raise ValueError('comparison_evidence requires plain ColBERT')
+    if 'bounded_repair' in canonical and graph_path:
+        raise ValueError('bounded_repair requires a plain retrieval backend')
     if crag_max_grades not in (1, 2) or controller_grader_budget not in (0, 1, 2):
         raise ValueError("CRAG grades must be 1-2; controller budget must be 0-2")
     if crag_pool_k < 4 or adaptive_k < 1 or adaptive_fetch_k < adaptive_k or not 0 <= adaptive_lambda <= 1:

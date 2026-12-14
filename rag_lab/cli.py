@@ -26,6 +26,10 @@ def load_registry(root):
 def doctor(root, backend):
     from rag_lab.core.settings import index_locations, require_aligned_indexes
 
+    if backend == 'bm25':
+        from rag_lab.copilot.bundles import verify_search_bundle
+        record = verify_search_bundle(root)
+        return {key: record[key] for key in ('bundle', 'identity', 'capabilities', 'chunks', 'corpus_sha256')}
     if (root / 'bundle.manifest.json').exists():
         from rag_lab.retrieval.bundle import verify_bundle
         verify_bundle(root)
@@ -84,15 +88,17 @@ def ask(args):
 
 
 def main(argv=None):
+    from rag_lab.copilot.commands import COMMANDS, configure, execute
     parser = argparse.ArgumentParser(prog='rag-lab', description=__doc__)
     parser.add_argument('--version', action='version', version=version('rag_lab'))
     commands = parser.add_subparsers(dest='command', required=True)
+    configure(commands)
     check = commands.add_parser('doctor', help='Validate local artifacts without inference')
     question = commands.add_parser('ask', help='Answer from a local corpus with citations')
     ui = commands.add_parser('dashboard', help='Start the optional local Streamlit demo')
     for command in (check, question, ui):
         command.add_argument('--artifact-root', type=Path, help='Bundle root, or set RAG_ARTIFACT_ROOT')
-    check.add_argument('--backend', choices=('dense', 'colbert', 'both'), default='dense')
+    check.add_argument('--backend', choices=('dense', 'colbert', 'both', 'bm25'), default='dense')
     question.add_argument('--backend', choices=('dense', 'colbert'), default='dense')
     question.add_argument('--strategy', default='naive')
     question.add_argument('--provider')
@@ -121,8 +127,16 @@ def main(argv=None):
             from rag_lab.evaluation.batch_judge import main as run
         return run(args.arguments)
     try:
-        result = doctor(artifact_root(args.artifact_root), args.backend) if args.command == 'doctor' else ask(args)
+        if args.command in COMMANDS:
+            result = execute(args)
+        else:
+            result = doctor(artifact_root(args.artifact_root), args.backend) if args.command == 'doctor' else ask(args)
     except (OSError, ValueError, RuntimeError, ImportError, sqlite3.Error) as exc:
         parser.exit(1, f'{parser.prog}: {exc}\n')
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if result is not None:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

@@ -90,13 +90,21 @@ class ColBERTVectorStoreShim:
     def similarity_search(self, query: str, k: int=4, **kwargs):
         if k<1: raise ValueError("k must be positive")
         filters=kwargs.pop("filter",None)
+        permitted=kwargs.pop("permitted_sources",None)
         if kwargs:
             raise ValueError(f"Unsupported ColBERT search options: {sorted(kwargs)}")
         params={"queries_embeddings":self._embed_query(query),"k":k}
         allowed=None
+        if permitted is not None:
+            allowed=[i for i,m in self.id_to_metadata.items() if m.get('source') in permitted]
+            if not allowed:
+                return []
+            params['subset']=allowed
         if filters is not None:
             if not isinstance(filters,dict) or set(filters)!={"source"} or not isinstance(filters["source"],str):
                 raise ValueError("ColBERT supports only exact source-path filtering")
+            if permitted is not None and filters['source'] not in permitted:
+                return []
             allowed=self._source_to_ids.get(filters["source"],[])
             if not allowed:
                 return []
@@ -110,6 +118,43 @@ class ColBERTVectorStoreShim:
         if allowed is not None and any(d.metadata["original_id"] not in set(allowed) for d in docs):
             raise ValueError("PyLate subset filtering returned a document outside its source filter")
         return docs
+
+    def similarity_search_pair(self, requests, *, k, permitted_sources=None):
+        """Run two equally deep PLAID lookups with separate, nonempty ID filters.
+
+        Encode each distinct clause exactly as in a single lookup. No embeddings
+        or results survive this request. Keep the rows in the caller's order.
+        """
+        if (k < 1 or len(requests) != 2
+                or not all(isinstance(source, str) and source for source, _ in requests)):
+            raise ValueError("Expected two exact source paths and a positive depth")
+        subsets = [self._source_to_ids.get(source, [])
+                   if permitted_sources is None or source in permitted_sources else []
+                   for source, _ in requests]
+        # Some backends treat an empty subset as unrestricted. Never pass one.
+        if not all(subsets):
+            return [self.similarity_search(query, k=k, filter={"source": source},
+                                           permitted_sources=permitted_sources) if ids else []
+                    for (source, query), ids in zip(requests, subsets, strict=True)]
+        encoded = {query: self._embed_query(query) for query in dict.fromkeys(q for _, q in requests)}
+        vectors = [encoded[query][0] for _, query in requests]
+        if len(vectors[0]) == len(vectors[1]):
+            output = self.retriever.retrieve(queries_embeddings=vectors, k=k, subset=subsets)
+        else:
+            # Padding one side would change the scoring input.
+            output = []
+            for (_, query), ids in zip(requests, subsets, strict=True):
+                group = self.retriever.retrieve(queries_embeddings=encoded[query], k=k, subset=ids)
+                if not isinstance(group, (list, tuple)) or len(group) != 1:
+                    raise ValueError("Invalid single-source response")
+                output.append(group[0])
+        if not isinstance(output, (list, tuple)) or len(output) != 2:
+            raise ValueError("Expected two source-filtered rankings")
+        for hits, ids in zip(output, subsets, strict=True):
+            if (not isinstance(hits, (list, tuple)) or len(hits) > k
+                    or any(not isinstance(hit, dict) or str(hit.get('id')) not in ids for hit in hits)):
+                raise ValueError("Invalid or out-of-scope source ranking")
+        return [self._results_to_documents(group) for group in output]
 
     def as_retriever(self, search_kwargs=None, search_type="similarity"):
         if search_type!="similarity":

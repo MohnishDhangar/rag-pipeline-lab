@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Passage search{% endblock %} · RAG Lab</title>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast">
+  <a class="brand" href="/" aria-label="RAG Lab search"><span class="book" aria-hidden="true"></span>RAG Lab</a>
+  <span class="label">{% if fixture %}Synthetic collection{% elif local|default(false) %}Local reader{% else %}Private collection{% endif %}</span>
+  {% if principal is defined %}
+  <span class="account">{{ principal }}</span>
+  <form action="/logout" method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+    <button class="quiet">{% if local %}End session{% else %}Sign out{% endif %}</button></form>
+  {% endif %}
+</header>
+{% block main %}{% endblock %}
+</body>
+</html>

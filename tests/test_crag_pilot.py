@@ -61,6 +61,7 @@ def test_crag_abstention_does_not_truncate_four_way_benchmark(tmp_path,monkeypat
     rows=[json.loads(x) for x in target.read_text().splitlines()]
     assert len(rows)==2
     assert all(r["answer"]==ABSTAIN and r["generation_status"]=="abstained" for r in rows)
+    assert all(r["trace"]["scope_clarification"]=="choose_comparison" for r in rows)
     assert transport.calls==0
     assert generate.generate(root,target,["crag"],["dense","colbert"],model="mock")==0
 

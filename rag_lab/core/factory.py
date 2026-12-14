@@ -7,10 +7,29 @@ from rag_lab.core.pipeline import EvidenceAwarePipeline
 
 ALIASES = {'adaptive': 'dense_mmr', 'adaptive_v2': 'heuristic_controller'}
 BASE_STRATEGIES = ('naive', 'multi_query', 'rag_fusion', 'hyde', 'step_back', 'decomposition', 'crag')
-STRATEGIES = (*BASE_STRATEGIES, 'crag_v6', 'dense_mmr', 'heuristic_controller', 'learned_router')
+STRATEGIES = (*BASE_STRATEGIES, 'crag_v6', 'dense_mmr', 'heuristic_controller', 'learned_router',
+              'bounded_repair', 'comparison_evidence')
 
 
-def make_strategy(name, backend, llm, registry=None, *, crag_max_grades=2, crag_pool_k=28):
+def make_strategy(name, backend, llm, registry=None, *, crag_max_grades=2, crag_pool_k=28,
+                  root=Path('.')):
+    if name in ('bounded_repair', 'comparison_evidence'):
+        from tokenizers import Tokenizer
+        from rag_lab.strategies.bounded_repair import BoundedRepairStrategy, SelectedEvidenceStrategy, TOKENIZER_PATH
+
+        tokenizer_path = Path(root) / TOKENIZER_PATH
+        if not tokenizer_path.is_file():
+            raise FileNotFoundError(f'{name} requires the local BGE tokenizer at {tokenizer_path}')
+        tokenizer = Tokenizer.from_file(str(tokenizer_path))
+
+        def count_tokens(text):
+            return len(tokenizer.encode(text, add_special_tokens=False).ids)
+
+        if name == 'comparison_evidence':
+            from rag_lab.retrieval.comparison_evidence import ComparisonEvidenceRetriever
+            return SelectedEvidenceStrategy(ComparisonEvidenceRetriever(backend, registry, count_tokens), llm, name)
+        return BoundedRepairStrategy(backend, llm, registry, count_tokens)
+
     from rag_lab.strategies.naive import NaiveStrategy
     from rag_lab.strategies.multi_query import MultiQueryStrategy
     from rag_lab.strategies.rag_fusion import RagFusionStrategy
@@ -47,12 +66,16 @@ def build_pipeline(name, raw_store, llm, registry, *, root=Path('.'), backend='d
                    adaptive_fetch_k=20, adaptive_lambda=.5, crag_max_grades=2,
                    crag_pool_k=28, controller_grader_budget=1,
                    controller_require_colbert=False, router_model=None,
-                   backend_loader=None):
+                   backend_loader=None, legacy_scope=False):
     name = ALIASES.get(name, name)
     if name not in STRATEGIES:
         raise ValueError(f'Unknown strategy: {name}')
     if name in ('dense_mmr', 'heuristic_controller') and (backend != 'dense' or graph_path):
         raise ValueError(f'{name} requires plain dense backend')
+    if name == 'comparison_evidence' and (backend != 'colbert' or graph_path):
+        raise ValueError('comparison_evidence requires plain ColBERT')
+    if name == 'bounded_repair' and graph_path:
+        raise ValueError('bounded_repair requires a plain retrieval backend')
     if graph_path:
         from rag_lab.retrieval.evidence_augmented import EvidenceAugmentedVectorStore
         from rag_lab.knowledge.evidence_graph import EvidenceGraph
@@ -85,7 +108,8 @@ def build_pipeline(name, raw_store, llm, registry, *, root=Path('.'), backend='d
         runner = AdaptiveRouter(alternatives, model_path=router_model, backend=backend)
     else:
         runner = make_strategy(name, store, llm, registry, crag_max_grades=crag_max_grades,
-                               crag_pool_k=crag_pool_k)
+                               crag_pool_k=crag_pool_k, root=root)
     # Verification shares the selected model and transport, not an implicit environment default.
-    return EvidenceAwarePipeline(runner, verify_on_warning=verify_on_warning,
+    return EvidenceAwarePipeline(runner, verify_on_warning=verify_on_warning, registry=registry,
+                                 legacy_scope=legacy_scope,
                                  verifier=getattr(llm, '_transport', None))

@@ -4,6 +4,13 @@ import os
 import re
 
 
+def block_legacy_paid_cloud():
+    from .gpt_adapter import InferenceError
+
+    raise InferenceError('Live Cloud execution requires an authorized project budget and a budgeted runner',
+                         code='cloud_budget_unavailable')
+
+
 def cloud_session(project):
     from google.auth import default
     from google.auth.exceptions import GoogleAuthError
@@ -84,10 +91,25 @@ def gemini_text(data):
     from .gpt_adapter import InferenceError
 
     candidates = data.get('candidates') or []
-    if not candidates or candidates[0].get('finishReason') != 'STOP':
+    finish_reason = candidates[0].get('finishReason') if candidates else None
+    if finish_reason == 'MAX_TOKENS':
+        raise InferenceError('Gemini exhausted its output token limit', code='output_token_limit')
+    if finish_reason != 'STOP':
         raise InferenceError('Gemini response incomplete or blocked', code='incomplete_response')
     parts = candidates[0].get('content', {}).get('parts', [])
     text = ''.join(part.get('text', '') for part in parts if not part.get('thought'))
     if not text.strip():
         raise InferenceError('Gemini returned no answer text', code='empty_response')
     return text
+
+
+def cloud_quota_failure(response):
+    """Inspect Google structured errors without exposing their text or metadata."""
+    try:
+        details = response.json()['error']['details']
+    except (KeyError, TypeError, ValueError):
+        return False
+    return isinstance(details, list) and any(
+        isinstance(detail, dict) and detail.get('@type') == 'type.googleapis.com/google.rpc.QuotaFailure'
+        for detail in details
+    )

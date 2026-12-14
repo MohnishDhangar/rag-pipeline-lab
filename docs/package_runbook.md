@@ -1,5 +1,13 @@
 # RAG Pipeline Lab Python Package Runbook
 
+For credential-free BM25 search, see the [private search runbook](copilot_runbook.md).
+Install the `search` extra for its fixture, staging, offline query and researcher interface.
+Search uses the host CPU for BM25 and optional local ColBERT. A provider key cannot
+replace the local index. ChatGPT OAuth requires `rag_lab[oauth]` or the `rag` extra,
+including PyJWT with RS256 support. Offline search has no OAuth dependency.
+The `search` subcommand uses scoped BM25 by default. The benchmark commands below
+retain their existing pipeline defaults.
+
 The package provides the `rag-lab` CLI, shared `rag_lab` pipeline, and benchmark commands. Use a separately provisioned local artifact bundle. This release candidate uses Dense Naive by default and preserves physical PDF page references in the result JSON. ColBERT and the other strategies remain selectable.
 
 ## Install and query
@@ -10,7 +18,7 @@ From a release candidate directory containing the wheel and its checksum, verify
 sha256sum -c SHA256SUMS
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install './rag_lab-0.3.0rc2-py3-none-any.whl[rag,local_dense]'
+python -m pip install './rag_lab-0.3.0rc3-py3-none-any.whl[rag,local_dense]'
 python -m pip check
 rag-lab --help
 ```
@@ -66,6 +74,8 @@ python -m twine check dist/*.whl dist/*.tar.gz
 Install the new wheel into a clean environment and run the repository's `scripts/package_smoke.py` from outside the checkout. Pass the installed `rag-lab` executable as its only argument. The fixture uses a synthetic passage, a local Chroma index, and mocked inference. `tests/test_package_cloud_benchmark.py` rehearses the full 756-row matrix, immutable judge cohorts, failed-row retries, and ambiguous job recovery. Development and CI use no Cloud trial credentials. A separate Gemini Developer API Free Tier project can test prompt and schema behavior on publishable samples, within that project's limits.
 
 ## Run the final benchmark after authorization
+
+The live Cloud commands below describe the historical release benchmark. On the evidence-aware development branch, legacy online Cloud execution and live Batch submission and import exit with `cloud_budget_unavailable` until the project-wide budgeted runner is ready. Offline preflight, Batch preparation, local result fixtures, reporting and read-only Batch job status remain available. [Current budget controls](credit_budget.md)
 
 Get explicit approval for the benchmark and its estimated spend ceiling. Confirm the Cloud billing project, remaining credit, eligibility, and actual expiry. Use the artifact bundle that passed both retrieval checks. Install the `cloud` extra. Set up ADC for the authorized project and use an existing private Cloud Storage bucket with appropriate IAM. The Cloud Storage path matches results using the ID in the echoed judge request, even if Google omits its request label. If using BigQuery, verify that the dataset and the Hydrogen Batch job locations are compatible. Batch commands check the project frozen for generation before loading Cloud credentials or staging data. Validate the chosen staging path and Flex routing during the opening cohort. The earlier inference estimate is **$9.60**, with a planning range of **$7.08–$12.12** before staging and actual usage. The shared local ledger estimates reservations and reconciles observed token usage. Cloud Billing is authoritative, and staging charges are outside the estimate guard. [Flex request headers](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/flex-paygo) · [BigQuery Batch staging](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/batch-inference/new-job-from-bigquery) · [Cloud Storage Batch format](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/capabilities/batch-inference/new-job-from-cloud-storage)
 

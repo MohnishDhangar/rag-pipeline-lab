@@ -13,7 +13,8 @@ from rag_lab.evaluation.batch_cloud import BatchCloud, BatchSubmissionRejected, 
 from rag_lab.evaluation.batch_judge import import_results, judge_identity, prepare, status, submit
 from rag_lab.evaluation.experiment import bind, digest
 from rag_lab.evaluation.package_report import report
-from rag_lab.evaluation.spend import BenchmarkSpend
+from rag_lab.evaluation.spend import BenchmarkSpend, estimate
+from rag_lab.llms.cloud import gemini_text
 from rag_lab.llms.gpt_adapter import InferenceError
 from rag_lab.llms.providers import APITransport, ProviderChatModel, usage_snapshot
 from rag_lab.llms.rate_limits import RetryPolicy
@@ -34,6 +35,54 @@ def test_spend_ceiling_survives_reopening_and_retains_unsettled_charges(tmp_path
         restarted.reserve(400, key='batch')
     generation_budget.settle(request, 300)
     assert restarted.reserve(400, key='batch') == 'batch'
+
+
+@pytest.mark.parametrize('value', [-1, 0.25, True, '100'])
+def test_spend_rejects_amounts_that_can_corrupt_headroom(tmp_path, value):
+    spend = BenchmarkSpend(tmp_path / 'generation.jsonl', '0.001')
+    key = spend.reserve(700)
+    with pytest.raises(ValueError, match='nonnegative integer'):
+        spend.reserve(value)
+    with pytest.raises(ValueError, match='nonnegative integer'):
+        spend.settle(key, value)
+    with pytest.raises(ValueError, match='nonnegative integer'):
+        estimate('gemini-4-hydrogen', 'batch', value, 0)
+    assert spend.available() == 300
+    spend.path.write_text(json.dumps({'schema': 'benchmark-estimates-v1', 'charges': {key: value}}))
+    with pytest.raises(ValueError, match='Invalid charge'):
+        spend.available()
+
+
+@pytest.mark.parametrize('status_code, body, code, retain', [
+    (503, {}, 'ambiguous_transport', True),
+    (408, {}, 'ambiguous_transport', True),
+    (429, {'error': {'details': [{'@type': 'type.googleapis.com/google.rpc.QuotaFailure',
+                                  'metadata': 'private provider metadata'}]}}, 'quota_exhausted', False),
+])
+def test_cloud_stops_ambiguous_or_explicit_quota_failures(tmp_path, monkeypatch, status_code, body, code, retain):
+    monkeypatch.setenv('RAG_CLOUD_PROJECT', 'test-project')
+    monkeypatch.delenv('RAG_LLM_CACHE', raising=False)
+    response = requests.Response()
+    response.status_code = status_code
+    response._content = json.dumps(body).encode()
+    http = Mock()
+    http.post.return_value = response
+    spend = BenchmarkSpend(tmp_path / 'generation.jsonl', 1)
+    transport = APITransport('gemini_cloud', None, http=http, retry_policy=RetryPolicy(max_retries=2))
+    transport.spend = spend
+
+    with pytest.raises(InferenceError) as error:
+        transport.generate([{'role': 'user', 'content': 'question'}])
+    assert error.value.code == code
+    assert 'private provider metadata' not in str(error.value)
+    assert http.post.call_count == 1
+    assert (spend.available() < 1_000_000) is retain
+
+
+def test_gemini_reports_output_token_exhaustion_separately():
+    with pytest.raises(InferenceError) as error:
+        gemini_text(gemini_response('truncated', finish='MAX_TOKENS'))
+    assert error.value.code == 'output_token_limit'
 
 
 def test_flex_requests_and_ambiguous_timeouts(monkeypatch):
@@ -184,6 +233,33 @@ def test_wrong_cloud_project_is_rejected_before_staging_or_submit(tmp_path):
     assert not staging.mock_calls and not http.mock_calls
     assert not (job_dir / 'job.json').exists()
     assert not BenchmarkSpend(generation, '1.00').path.exists()
+
+
+def test_legacy_cloud_paths_stop_before_credentials_and_staging(tmp_path, monkeypatch):
+    monkeypatch.setenv('RAG_CLOUD_PROJECT', 'test-project')
+    transport = APITransport('gemini_cloud', None)
+    with pytest.raises(InferenceError, match='authorized project budget'):
+        transport.generate([{'role': 'user', 'content': 'offline fixture'}])
+    assert transport.calls == 0 and transport.http is None
+
+    staging = Mock()
+    cloud = BatchCloud('test-project', 'global', staging)
+    with pytest.raises(InferenceError, match='authorized project budget'):
+        submit(tmp_path / 'no-checkpoint', cloud, '1.00')
+    with pytest.raises(InferenceError, match='authorized project budget'):
+        cloud.submit({})
+    assert not staging.mock_calls and not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('command', [['submit', '--max-estimated-usd', '1'], ['import']])
+def test_batch_cli_blocks_live_cost_but_keeps_offline_forms(command, tmp_path, capsys):
+    from rag_lab.evaluation.batch_judge import main
+
+    with pytest.raises(SystemExit) as error:
+        main([*command, '--directory', str(tmp_path), '--gcs-bucket', 'fixture-bucket'])
+    assert error.value.code == 1
+    assert 'authorized project budget' in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
 
 
 def test_definitive_batch_rejection_releases_spend_and_allows_retry(tmp_path):

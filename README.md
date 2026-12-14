@@ -1,6 +1,57 @@
 # Adaptive Scientific RAG Lab
 
-The corpus now contains 16 papers. See [corpus expansion and human review](docs/corpus_expansion.md) for the new papers, index status, and review packets.
+## Private passage search
+
+The [offline demo and operator runbook](docs/copilot_runbook.md) show how to
+build a versioned BM25 index, search invented papers, and open highlighted
+passages on their physical PDF pages. The `search` extra supports this workflow
+without model credentials. The researcher interface is separate from the dashboard.
+
+On the provisioned Linux checkout, run `rag-venv/bin/python -m rag_lab.cli demo`
+and open [the local demo](http://127.0.0.1:8877). Choose Ada and ask
+“Compare sampling points and boundary conditions in Alder and Birch.”
+Use Ctrl+C to stop the server and discard its temporary demo store.
+
+On the provisioned checkout, open the 55-paper collection in a private terminal.
+
+```bash
+./data/literature/2026-12-14/reader evidence
+```
+
+Use the loopback address and temporary login printed in that terminal. Filter
+by title or author, select the papers and ask about one property. Check each
+highlight against the original PDF. Open **How this result was assembled**
+to save a private source record. Omit `evidence` for the default BM25 search,
+or append `--terminal` for a session with no browser. The local collection,
+launcher and pretrained weights stay outside the package.
+
+The optional `compact` backend combines local BGE embeddings with lexical
+search and uses a separately prepared, pinned index. The `terms` backend runs
+the lexical-only comparison. The experimental `personal` command is a
+separate terminal session for explicitly approved query embeddings. Regular
+offline searches need no credential. See the [search modes and setup](docs/copilot_runbook.md#compact-local-search-and-personal-embeddings).
+
+For a different verified collection, run
+`rag-venv/bin/python -m rag_lab.cli reader --store "$STORE"` or
+`rag-venv/bin/python -m rag_lab.cli explore --store "$STORE"`.
+See the [reader and verification instructions](docs/copilot_runbook.md#local-browser-reader).
+
+The [retrieval study](docs/copilot_focus_report.md) found complete evidence
+in 96 of 98 earlier questions, including 90 with exact paper scope. On 20
+additional papers, the experimental `evidence` mode completed 28 of 40 topics
+across all three phrasings, including 10 of 20 comparisons. These are exposed
+development results. Independent review is pending. The [earlier comparison](docs/copilot_sections_report.md)
+preserves the shorter-passage control.
+
+The [recovery plan](docs/copilot_recovery_plan.md) covers the
+earlier comparison search and blinded evidence review. The
+[engineering report](docs/copilot_engineering_report.md) and
+[aggregate results](docs/copilot_results.json) preserve the earlier baseline.
+Shared access and paid answers remain closed.
+
+## Research pipelines
+
+The original corpus expansion covered 16 papers. See [corpus expansion and human review](docs/corpus_expansion.md) for the papers, index status, and review packets.
 The [local retrieval guide](docs/local_retrieval.md) covers offline BGE dense
 embeddings, ColBERT, CPU limits, build validation and the supported local interpreter.
 
@@ -98,6 +149,7 @@ policy, source detector, and optional verifier.
 | `naive`, `multi_query`, `rag_fusion`, `hyde`, `step_back`, `decomposition`, `crag` | Fixed strategy on the selected backend |
 | `dense_mmr` | Text rules choose dense similarity versus MMR |
 | `heuristic_controller` | Text rules choose dense/ColBERT and naive/CRAG within a grading-call budget |
+| `bounded_repair` | Checks the initial context for missing named sources or query terms and can perform one corrective lookup on the selected dense or ColBERT backend |
 | `learned_router` | Local trained classifier chooses among its scored strategy portfolio on one backend; explicit naive fallback when no artifact is supplied |
 
 The legacy names `adaptive` and `adaptive_v2` remain aliases for `dense_mmr`

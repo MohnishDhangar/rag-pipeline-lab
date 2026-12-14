@@ -15,7 +15,10 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install dependencies
-        run: python -m pip install -e '.[rag,dev,dashboard]'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils libseccomp2
+          python -m pip install -e '.[rag,dev,dashboard,search]'
       - name: Check installed dependencies
         run: python -m pip check
       - name: Compile Python modules
@@ -25,12 +28,22 @@ jobs:
       - name: Build and inspect release artifacts
         run: |
           python -m pip install build twine
-          python -m build
-          python -m twine check dist/*
+          python -m scripts.copilot.distribution prepare "$RUNNER_TEMP/release"
+          python -m build "$RUNNER_TEMP/release"
+          python -m twine check "$RUNNER_TEMP"/release/dist/*
+          python -m scripts.copilot.distribution inspect "$RUNNER_TEMP/release/dist"
+      - name: Test only the installed search extra
+        run: |
+          python -m venv "$RUNNER_TEMP/rag-search"
+          wheel=$(find "$RUNNER_TEMP/release/dist" -name '*.whl' -print -quit)
+          "$RUNNER_TEMP/rag-search/bin/python" -m pip install "${wheel}[search]"
+          cd "$RUNNER_TEMP"
+          "$RUNNER_TEMP/rag-search/bin/python" -I "$GITHUB_WORKSPACE/scripts/copilot/wheel_smoke.py"
+          "$RUNNER_TEMP/rag-search/bin/python" -m pip check
       - name: Verify the installed wheel outside the checkout
         run: |
           python -m venv "$RUNNER_TEMP/rag-wheel"
-          wheel=$(find "$GITHUB_WORKSPACE/dist" -name '*.whl' -print -quit)
+          wheel=$(find "$RUNNER_TEMP/release/dist" -name '*.whl' -print -quit)
           "$RUNNER_TEMP/rag-wheel/bin/python" -m pip install "${wheel}[rag]"
           cd "$RUNNER_TEMP"
           "$RUNNER_TEMP/rag-wheel/bin/python" "$GITHUB_WORKSPACE/scripts/package_smoke.py" "$RUNNER_TEMP/rag-wheel/bin/rag-lab"

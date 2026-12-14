@@ -21,6 +21,10 @@ EXPLICIT_NAMES = {
     "dist_pinn_dd": ("distributed PINN", "distributed physics-informed neural network", "distributed PINNs"),
     "pinn_gnn_pue": ("PINN-GNN PUE", "PINN-GNN hybrid", "PUE prediction"),
     "orig_pinn": ("Raissi et al.", "original PINNs paper", "original PINN paper"),
+    "transolver": ("Transolver",),
+    "pdeformer": ("PDEformer",),
+    "pdebench": ("PDEBench",),
+    "wno": ("WNO", "Wavelet Neural Operator"),
 }
 SCOPE_REFERENCES = re.compile(
     r"\b(?:all three papers|three papers in this batch|this batch|these papers|"
@@ -34,7 +38,7 @@ class SourceRequest:
     explicit_matches: tuple[str, ...]
 
 
-def requested_sources(question: str, registry=None) -> SourceRequest:
+def requested_sources(question: str, registry=None, *, prefer_full_names=False) -> SourceRequest:
     text=" ".join(str(question).split())
     found=[]
     matching=[]
@@ -46,15 +50,26 @@ def requested_sources(question: str, registry=None) -> SourceRequest:
             if paper.get('title'):
                 aliases.append(paper['title'])
             aliases.extend(paper.get('aliases',[]))
+    allowed = set(registry.by_filename.values()) if registry is not None else names.keys()
+    occurrences = []
     for paper_id,aliases in names.items():
-        if registry is not None and paper_id not in set(registry.by_filename.values()):
+        if paper_id not in allowed:
             continue
         for alias in aliases:
             rx=r"(?<![a-zA-Z0-9])"+re.escape(alias)+r"(?![a-zA-Z0-9])"
-            if re.search(rx,text,re.IGNORECASE):
+            if prefer_full_names:
+                occurrences.extend((m.start(), m.end(), paper_id, alias) for m in re.finditer(rx, text, re.I))
+            elif re.search(rx,text,re.IGNORECASE):
                 if paper_id not in found:found.append(paper_id)
                 matching.append(alias)
                 break
+    # Suppress only a nested occurrence. A second standalone mention still
+    # requests the shorter name. Equal spans remain ambiguous by design.
+    for start, end, paper_id, alias in occurrences:
+        if paper_id not in found and not any(a <= start and end <= b and b-a > end-start
+                                              for a, b, _, _ in occurrences):
+            found.append(paper_id)
+            matching.append(alias)
     # Do not assume which external paper 'this paper' or 'this batch'
     # denotes. Users may supply this information explicitly via a source list
     # in a future multi-turn interface; evaluation labels are not that list.

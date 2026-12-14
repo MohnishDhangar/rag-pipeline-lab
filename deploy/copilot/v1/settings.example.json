@@ -1,0 +1,19 @@
+{
+  "schema_version": "private-search-v1",
+  "origin": "https://search.example.invalid",
+  "bundles": ["REPLACE_WITH_VERIFIED_ACTIVE_ID", "REPLACE_WITH_VERIFIED_ROLLBACK_ID"],
+  "users": {
+    "reader-1": {
+      "token_sha256": "REPLACE_WITH_SHA256_OF_RANDOM_PERSONAL_TOKEN",
+      "editions": {"paper_slug": "REPLACE_WITH_AUTHORIZED_PDF_SHA256"},
+      "cloud_editions": {}
+    }
+  },
+  "backend": "bm25",
+  "neural_threads": null,
+  "search": true,
+  "comparisons": true,
+  "generation": false,
+  "judging": false,
+  "ttl_seconds": 1800
+}

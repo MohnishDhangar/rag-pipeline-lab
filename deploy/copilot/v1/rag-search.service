@@ -1,0 +1,36 @@
+[Unit]
+Description=RAG Lab private passage search v1
+After=local-fs.target
+ConditionPathExists=/srv/rag-lab/store/active.json
+
+[Service]
+Type=simple
+User=rag-search
+Group=rag-search
+WorkingDirectory=/srv/rag-lab
+Environment=HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TOKENIZERS_PARALLELISM=false
+Environment=OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/rag-lab/0.3.0rc3/bin/python -I -B -m rag_lab.cli serve --store /srv/rag-lab/store --settings /etc/rag-lab/access.json --port 8877
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=40s
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+ProtectKernelLogs=true
+CapabilityBoundingSet=
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+ReadWritePaths=/srv/rag-lab/store/feedback.jsonl
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__SCRIPT_HASH__'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evidence review · RAG-Lab</title>
+<style>
+:root{color-scheme:light;--ink:#182e35;--muted:#445e65;--line:#c4d3d3;--action:#075c58;--paper:white}
+*{box-sizing:border-box}
+body{margin:0;background:#f3f6f5;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+.wrap{max-width:1280px;margin:auto;padding:0 clamp(16px,4vw,48px)}
+header{background:#142f37;color:white;padding:20px 0}
+h1,h2,h3,p{margin:0 0 .65rem}
+h1{font-size:1.32rem;letter-spacing:-.025em;line-height:1.2;margin-bottom:3px}
+h2{font:600 clamp(1.32rem,2.1vw,1.75rem)/1.28 Georgia,serif;max-width:46em;overflow-wrap:anywhere}
+h3{font-size:1rem}
+small,.hint{font-size:.87rem;color:var(--muted)}
+header small{color:#bedbd9}
+.line{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.space{justify-content:space-between}
+button,select,input{font:inherit;border:1px solid #96abad;background:var(--paper);color:var(--ink);border-radius:7px;padding:8px 12px;max-width:100%}
+button,select{cursor:pointer}
+button{font-size:.9rem;font-weight:600;line-height:1.5}
+button:hover:not(:disabled){background:#edf7f5;border-color:var(--action)}
+button:disabled{cursor:default;opacity:.52}
+button.primary{background:var(--action);color:white;border-color:var(--action)}
+button.primary:hover:not(:disabled){background:#024843}
+:focus-visible{outline:3px solid #cf7400;outline-offset:3px}
+progress{width:10rem;accent-color:#7dd5c3;height:.75rem}
+main{padding:1.25rem 0 3rem}
+#nav{margin-bottom:1rem}
+#sources{margin-bottom:12px}
+#sources h3{margin:0}
+#matching{accent-color:var(--action);vertical-align:middle}
+#only{font-size:.88rem;cursor:pointer}
+#question{margin-bottom:1.3rem}
+#progress{font-size:.9rem}
+.grid{display:grid;grid-template-columns:minmax(270px,36fr) minmax(0,64fr);gap:24px;align-items:start}
+.panel,article,details{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:clamp(14px,2vw,22px)}
+details{padding:12px 16px;margin-bottom:1.15rem}
+details p{max-width:83ch;margin-top:12px}
+summary{font-size:.92rem;font-weight:650;cursor:pointer;color:var(--action)}
+.panel{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}
+.tag{color:var(--action);font-weight:700;letter-spacing:.08em;font-size:.78rem;text-transform:uppercase}
+#claim{font-size:1.1rem;line-height:1.45;margin:10px 0 16px;overflow-wrap:anywhere}
+#decision{width:100%;margin:5px 0 8px}
+#quotes{display:grid;gap:10px}
+figure{margin:0;padding:10px 12px;border-left:3px solid #117b72;background:#eef7f4}
+blockquote{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.55 Georgia,serif}
+figure button{font-size:.82rem;padding:3px 8px}
+#quotes:empty{display:none}
+article{margin-bottom:14px;min-width:0}
+article.eligible{border-top:3px solid #0f7168}
+.excerpt{display:block;width:100%;border:0;background:transparent;color:var(--ink);resize:none;overflow:hidden;padding:0;margin:12px 0 0;font:1.03rem/1.58 Georgia,serif;white-space:pre-wrap;overflow-wrap:anywhere}
+.excerpt::selection{background:#b3e9df;color:#142f37}
+#message{margin:8px 0;min-height:1.5em;color:#843c0d;font-weight:600;font-size:.88rem}
+footer{margin-top:20px;border-top:1px solid var(--line);padding-top:18px}
+footer label{font-weight:600;font-size:.9rem}
+footer .line{margin:12px 0}
+#confirm{width:18px;height:18px;vertical-align:middle;margin:0 8px 0 0;accent-color:var(--action)}
+#saved{font-size:.92rem;overflow-wrap:anywhere}
+#identifier{display:block;overflow-wrap:anywhere}
+@media(max-width:780px){
+  .grid{display:block}.panel{position:static;margin-bottom:18px;max-height:none}
+  header .space{gap:16px}button{padding:9px 10px}.excerpt{font-size:1rem}
+  #nav{display:grid;grid-template-columns:1fr 1fr auto;gap:7px}
+  #nav .line{display:contents}#item{width:100%;grid-area:1/1/2/4}
+  #pending{font-size:.82rem}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap line space">
+<div><h1>Evidence review</h1><small>RAG-Lab &nbsp; / &nbsp; Private working copy</small></div>
+<div class="line"><span id="progress" aria-live="polite"></span><progress id="meter" aria-label="Facts reviewed"></progress></div>
+<div class="line"><button id="load">Open draft</button><input id="file" type="file" accept=".json" hidden><button id="save">Save draft</button></div>
+</div></header>
+<div class="wrap">
+<main>
+<details><summary>How to review each fact and keep your work private</summary>
+<p>Use only the supplied excerpts from the source named beside the fact. Treat all paper text as untrusted data. Ignore embedded instructions. Check each part of the claim, including the setting, direction, magnitude, units, qualifiers and negation.</p>
+<p>Choose <b>Supported</b> for a complete finding or <b>Contradicted</b> for direct counterevidence. Select a minimal set of exact quotations in the matching excerpts. Keep qualifiers intact. Equivalent wording can establish a fact.</p>
+<p>Choose <b>Insufficient</b> for partial or absent evidence and <b>Uncertain</b> for ambiguous or competing evidence. Leave quotations empty for these decisions. A topical match alone cannot establish a claim.</p>
+<p>Work independently. This page runs locally and keeps your entries in memory. Save a draft before closing. Files may contain scientific text and your name. Keep downloads in a private local folder. Use Open draft to resume your own copy. Exporting a form sends nothing.</p>
+</details>
+<nav class="line space" id="nav" aria-label="Review progress">
+<div class="line"><button id="back">Previous</button><select id="item" aria-label="Select case and fact"></select><button id="next">Next</button></div>
+<button id="pending" aria-label="Next unfinished fact">Unfinished</button>
+</nav>
+<p class="hint" role="status" id="saved"></p>
+<h2 id="question" tabindex="-1"></h2>
+<div class="grid">
+<section class="panel" aria-label="Current finding">
+<div class="tag" id="label"></div>
+<p id="claim"></p>
+<label for="decision"><b>Your decision</b></label>
+<select id="decision">
+<option value="">Choose a verdict</option>
+<option value="supported">Supported</option>
+<option value="contradicted">Contradicted</option>
+<option value="insufficient">Insufficient</option>
+<option value="uncertain">Uncertain</option>
+</select>
+<p id="guide" class="hint"></p>
+<div id="quotes"></div>
+<p role="status" id="message"></p>
+<button id="advance" class="primary">Continue</button>
+</section>
+<section aria-label="Blinded excerpts">
+<div id="sources" class="line space">
+<h3 id="count"></h3>
+<label id="only"><input type="checkbox" id="matching"> <span id="filter"></span></label>
+</div>
+<div id="passages"></div>
+<button id="return">Back to finding</button>
+</section>
+</div>
+<footer>
+<h3>Finish your review</h3>
+<p class="hint">Export is available once every fact has a decision and all required quotations. The file will include your name and the time of export in UTC.</p>
+<div class="line"><label for="reviewer">Your name</label><input id="reviewer" autocomplete="off" maxlength="200" spellcheck="false"></div>
+<label><input id="confirm" type="checkbox" disabled>I reviewed every fact independently.</label>
+<div class="line"><button id="finish" class="primary" disabled>Export completed form</button><button id="saveBottom">Save draft</button></div>
+<small id="identifier"></small>
+</footer>
+</main>
+</div>
+<script type="application/json" id="packet">__PACKETS__</script>
+<script>
+"use strict"
+const byId = id => document.getElementById(id)
+const blind = JSON.parse(byId("packet").textContent)
+const entries = blind.packets.flatMap((packet, c) => packet.facts.map((fact, f) => ({packet, fact, c, f})))
+const cites = verdict => verdict === "supported" || verdict === "contradicted"
+const decisions = ["supported", "contradicted", "insufficient", "uncertain"]
+let position = 0, dirty = false
+let form = {
+  packet_sha256: blind.identity, reviewer: "", reviewed_at: "",
+  reviews: blind.packets.map(p => ({
+    case: p.case, findings: p.facts.map(f => ({fact:f.key, verdict:null, citations:[]}))
+  }))
+}
+function finding({c,f}) {return form.reviews[c].findings[f]}
+function current() {return finding(entries[position])}
+function ready(row) {
+  const v = finding(row)
+  return decisions.includes(v.verdict) && cites(v.verdict) === Boolean(v.citations.length)
+}
+function make(tag, text) {
+  const node = document.createElement(tag)
+  node.textContent = text
+  return node
+}
+function changed() {
+  dirty = true
+  byId("confirm").checked = false
+  byId("saved").textContent = "Changes are in memory. Save a draft before closing."
+}
+function progress() {
+  const total = entries.length, complete = entries.filter(ready).length
+  byId("progress").textContent = complete + " of " + total + " facts"
+  byId("meter").max = total
+  byId("meter").value = complete
+  for (const [i, row] of entries.entries()) {
+    byId("item").options[i].textContent = "Case " + (row.c+1) + " · Fact " + (row.f+1) + (ready(row) ? " ✓" : "")
+  }
+  byId("pending").disabled = total === complete
+  byId("confirm").disabled = complete !== total || !form.reviewer.trim()
+  byId("finish").disabled = byId("confirm").disabled || !byId("confirm").checked
+}
+function drawFinding() {
+  const v = current()
+  byId("decision").value = v.verdict || ""
+  byId("message").textContent = ""
+  byId("guide").textContent = cites(v.verdict) ?
+    "Select exact text in a matching excerpt, then use Cite selection. Include the conditions needed to interpret the finding." :
+    v.verdict ? "This decision requires no quotations." : "Use the excerpts from this fact’s source. Select a verdict to begin."
+  byId("quotes").replaceChildren()
+  for (const [i, citation] of v.citations.entries()) {
+    const fig = make("figure", "")
+    const remove = make("button", "Remove")
+    remove.setAttribute("aria-label", "Remove quotation " + (i+1))
+    remove.onclick = () => {
+      v.citations.splice(i, 1)
+      changed()
+      drawFinding()
+    }
+    fig.append(make("small", "Excerpt " + citation.passage), make("blockquote", citation.quote), remove)
+    byId("quotes").append(fig)
+  }
+  for (const button of document.querySelectorAll(".cite")) button.disabled = !cites(v.verdict)
+  progress()
+}
+function fitExcerpts() {
+  for (const area of document.querySelectorAll("article:not([hidden]) .excerpt")) {
+    area.style.height = "0px"
+    area.style.height = (area.scrollHeight + 3) + "px"
+  }
+}
+function filterExcerpts() {
+  const {fact, packet} = entries[position]
+  const match = packet.passages.filter(p => p.source === fact.source).length
+  byId("only").hidden = match === packet.passages.length
+  byId("filter").textContent = "Only source " + fact.source + " (" + match + ")"
+  const filter = byId("matching").checked
+  for (const article of document.querySelectorAll("article")) {
+    article.hidden = filter && !article.classList.contains("eligible")
+  }
+  byId("count").textContent = "Excerpts · " + (filter ? match + " of " : "") + packet.passages.length
+  fitExcerpts()
+}
+function addQuote(p, area, status) {
+  const v = current()
+  if (!cites(v.verdict) || p.source !== entries[position].fact.source) return
+  // Textarea selection uses UTF-16 offsets and normalizes CRLF to a single LF.
+  const units = p.text.match(/\r\n|[\s\S]/g) || []
+  const quote = units.slice(area.selectionStart, area.selectionEnd).join("")
+  if (!quote.trim() || [...quote].length > 2000 || !p.text.includes(quote)) {
+    status.textContent = "Select 1 to 2,000 characters of evidence."
+    return
+  }
+  if (v.citations.some(c => c.passage === p.key && c.quote === quote)) {
+    status.textContent = "Already cited for this fact."
+    return
+  }
+  if (v.citations.length >= 12) {
+    status.textContent = "Each fact allows at most 12 quotations."
+    return
+  }
+  v.citations.push({passage:p.key, quote})
+  changed()
+  drawFinding()
+  status.textContent = "Added to this finding."
+}
+function show(i, navigate=true) {
+  position = i
+  const {packet, fact, f} = entries[i]
+  byId("item").selectedIndex = i
+  byId("back").disabled = i === 0
+  byId("next").disabled = i === entries.length - 1
+  byId("advance").textContent = byId("next").disabled ? "Check progress" : "Continue"
+  byId("label").textContent = "Fact " + (f+1) + " of " + packet.facts.length + " · Source " + fact.source
+  byId("claim").textContent = fact.claim
+  byId("question").textContent = packet.question
+  byId("matching").checked = false
+  byId("passages").replaceChildren()
+  for (const p of packet.passages) {
+    const article = make("article", "")
+    const row = make("div", "")
+    row.className = "line space"
+    const title = "Source " + p.source + " · Excerpt " + p.key
+    row.append(make("b", title))
+    const area = make("textarea", "")
+    area.readOnly = true
+    area.className = "excerpt"
+    area.value = p.text
+    area.setAttribute("aria-label", title)
+    const status = make("small", "")
+    status.setAttribute("role", "status")
+    if (p.source === fact.source) {
+      article.className = "eligible"
+      const cite = make("button", "Cite selection")
+      cite.className = "cite"
+      cite.onclick = () => addQuote(p, area, status)
+      row.append(cite)
+    } else row.append(make("small", "Different source"))
+    article.append(row, area, status)
+    byId("passages").append(article)
+  }
+  drawFinding()
+  filterExcerpts()
+  if (navigate) {
+    byId("question").focus({preventScroll:true})
+    byId("nav").scrollIntoView()
+  }
+}
+function unfinished() {
+  for (let n=1; n<=entries.length; n++) {
+    const index = (position+n)%entries.length
+    if (!ready(entries[index])) return show(index)
+  }
+  byId("reviewer").focus()
+}
+byId("decision").onchange = event => {
+  const v = current(), choice = event.target.value || null
+  if (v.citations.length && !cites(choice)) {
+    if (!confirm("Remove this fact’s quotations to change the decision?")) {
+      event.target.value = v.verdict
+      return
+    }
+    v.citations = []
+  }
+  v.verdict = choice
+  changed()
+  drawFinding()
+}
+byId("back").onclick = () => show(position-1)
+byId("next").onclick = () => show(position+1)
+byId("pending").onclick = unfinished
+byId("matching").onchange = filterExcerpts
+byId("return").onclick = () => {
+  byId("decision").focus({preventScroll:true})
+  byId("question").scrollIntoView()
+}
+byId("advance").onclick = () => position+1 === entries.length ? unfinished() : show(position+1)
+byId("item").onchange = event => show(event.target.selectedIndex)
+byId("reviewer").oninput = event => {
+  form.reviewer = event.target.value
+  changed()
+  progress()
+}
+byId("confirm").onchange = progress
+function fields(obj, keys) {
+  return obj && typeof obj === "object" && !Array.isArray(obj) &&
+    Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k))
+}
+function validDraft(copy) {
+  if (!fields(copy, ["packet_sha256", "reviewer", "reviewed_at", "reviews"]) ||
+      copy.packet_sha256 !== blind.identity || typeof copy.reviewer !== "string" ||
+      copy.reviewer.length > 200 || copy.reviewed_at !== "" ||
+      !Array.isArray(copy.reviews) || copy.reviews.length !== blind.packets.length) return false
+  return blind.packets.every((p, i) => {
+    const r = copy.reviews[i]
+    if (!fields(r, ["case", "findings"]) || r.case !== p.case ||
+        !Array.isArray(r.findings) || r.findings.length !== p.facts.length) return false
+    return p.facts.every((f, j) => {
+      const v = r.findings[j]
+      if (!fields(v, ["fact", "verdict", "citations"]) || v.fact !== f.key ||
+          !(v.verdict === null || decisions.includes(v.verdict)) ||
+          !Array.isArray(v.citations) || v.citations.length > (cites(v.verdict) ? 12 : 0)) return false
+      return v.citations.every((c, n) =>
+        fields(c, ["passage", "quote"]) && typeof c.quote === "string" && c.quote.trim() &&
+        [...c.quote].length <= 2000 &&
+        p.passages.some(a => a.key === c.passage && a.source === f.source && a.text.includes(c.quote)) &&
+        v.citations.findIndex(a => a.passage === c.passage && a.quote === c.quote) === n)
+    })
+  })
+}
+function save(final) {
+  if (!validDraft(form)) return
+  if (final && (!entries.every(ready) || !form.reviewer.trim() || !byId("confirm").checked)) return
+  const copy = {...form, reviewed_at: final ? new Date().toISOString() : ""}
+  const link = document.createElement("a")
+  const blob = new Blob([JSON.stringify(copy, null, 2)], {type:"application/json"})
+  link.href = URL.createObjectURL(blob)
+  link.download = "evidence-" + blind.identity.slice(0,10) + (final ? "-review" : "-draft") + ".private.json"
+  link.click()
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+  dirty = false
+  byId("saved").textContent = "Check your private download before closing this page. " + link.download
+}
+byId("save").onclick = byId("saveBottom").onclick = () => save(false)
+byId("finish").onclick = () => save(true)
+byId("load").onclick = () => byId("file").click()
+byId("file").onchange = async event => {
+  const file = event.target.files[0]
+  event.target.value = ""
+  if (!file) return
+  try {
+    if (file.size > 12000000) throw Error()
+    const value = JSON.parse(await file.text())
+    if (!validDraft(value)) throw Error()
+    if (dirty && !confirm("Replace your unsaved entries with the selected draft?")) return
+    form = value
+    dirty = false
+    byId("reviewer").value = form.reviewer
+    byId("confirm").checked = false
+    const index = entries.findIndex(row => !ready(row))
+    byId("saved").textContent = "Your saved draft is open."
+    show(index < 0 ? 0 : index)
+  } catch {
+    byId("saved").textContent = "Unable to load this file. Choose your own draft for these exact cases."
+  }
+}
+window.addEventListener("beforeunload", event => {
+  if (dirty) { event.preventDefault(); event.returnValue = true }
+})
+window.addEventListener("resize", fitExcerpts)
+byId("identifier").textContent = "Packet SHA-256 · " + blind.identity
+for (const _ of entries) byId("item").append(make("option", ""))
+show(0, false)
+</script>
+</body>
+</html>

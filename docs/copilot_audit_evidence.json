@@ -1,0 +1,458 @@
+{
+  "review_date": "2026-12-12",
+  "scope": "Pinned public files, static inspection and Python parsing. No upstream programs executed. Local measurements recomputed offline from existing studies. All counts are descriptive.",
+  "local": {
+    "head": "bcfbfd57b6ddca0bfc5fb3afaf16186fca3af4a5",
+    "existing_uncommitted_changes": true,
+    "sha256": {
+      "docs/m5_closure_report.md": "00d1fb0eed0f6ee4cdbddbaffd22a6f6bc978fa0624fb044e8c9675e18f7f10d",
+      "docs/pre_m6_retrieval_results.md": "ffee3fbc8d07f5c6878ab0ce98c38e37b7f97b8d8be93c8c642d09da213448c6",
+      "pyproject.toml": "c3235514b0484a3ab1249d437ee7a07e50878f4a0ac21655941bcc1c392dbf6b",
+      "rag_lab/application/dashboard.py": "0d941cc5bc5ef5cfec3ab5da9c8538dc845a43933a2dbce497b5667370d4fe4a",
+      "rag_lab/cli.py": "b62f9f3cdb52cd763cf0240cb5304ba0a50d1979fa22c480e6bcafead2c12d1f",
+      "rag_lab/core/cache.py": "28c828755ccb6ce94f8bebffa3dbbb3f542e2f32bb1afe7f02af2bf93e88bfba",
+      "rag_lab/core/factory.py": "34de4e03e41fb9f281b71c4b3fa4fdb6ab812619856db785a01bb5c99ffff80b",
+      "rag_lab/core/pipeline.py": "8e42ef7bd932285a9f4c199f464319791a379ec41ed78f769607d79abd366b10",
+      "rag_lab/core/reliability.py": "1113aa7298007d0752fe8a21c1509e03b386b43b5f9b399b0ba018c242bf9661",
+      "rag_lab/core/trace.py": "60633120deb847921996f93a0eec7043cd1e35199d6a916ed3f199d1c5fb96b4",
+      "rag_lab/evaluation/experiment.py": "a45ea540f765497c569d5bd9c20233cd12112c0f802fae5288e7b8f6e669920e",
+      "rag_lab/evaluation/judge_v2.py": "709d0910754e42f132a38351e2f4ebf378aade53f4d3d96c409cd89ff455ea4f",
+      "rag_lab/evaluation/m5.py": "69cbbadaf646c318dae2783002b4911a94b8788de2f32e73a608201addcccfef",
+      "rag_lab/evaluation/m5_analysis.py": "8a37cfdf52ba0b397b3b07539b118feedd5eb9d58ac5afe19d5e0d5bd744b720",
+      "rag_lab/evaluation/m5_dispatch.py": "d05be400b7cd67b2f68b4023453d5479389fb3d24a7a6a5d9ed13c7b34aaf0dc",
+      "rag_lab/evaluation/project_budget.py": "b2f20e111b70978005653cb748f849718fe97c9b46c7eb33f737e9210c17003c",
+      "rag_lab/knowledge/citations.py": "a3d712cd6fb9761893cf72d197d1d847574a09a98fd3e680a0528f4706686d39",
+      "rag_lab/knowledge/paper_registry.py": "d2ca2aba16f5c7489e05461553feb65790236c5f5ff9fa170fa7b6f85885ba83",
+      "rag_lab/llms/cloud.py": "8b1f8a21bf142f3b09dfd9ff8833233e8e3b88b44555cec878f203ace81d248a",
+      "rag_lab/llms/providers.py": "64a4ae77d098270ff96bccc2bd21d36eb4404ca4a7d9b764d03425c1ceb9db8a",
+      "rag_lab/retrieval/backend_factory.py": "467bfa2eb24efc373274692e7e60501283661109dbe9c06499fde82a4856da48",
+      "rag_lab/retrieval/bounded_repair.py": "e9be3ac62c5f0aa45046798e6ab256cb2fab6af6af39d89aaf1ea50cb9cbbac6",
+      "rag_lab/retrieval/comparison_evidence.py": "3b0edb0fd723b5500aae6cae1384a3602cb3d2b1144a5a7dc6f70d5b26d13dfb",
+      "rag_lab/retrieval/context_selection.py": "6bc297f82680e36abd0bc681c3e39fa3c37f5f4b0827d95324afa751be6f5266",
+      "rag_lab/retrieval/query_router.py": "52390a069afe0eca0e81849e39bb0f27462f074dbdc92a276d3085bd6632e31e",
+      "rag_lab/retrieval/scoped_bm25.py": "44a9d44671994a2ee04be7e17375faa052ebde9cce81084d0a56cdb0073cc39c",
+      "rag_lab/retrieval/source_aware.py": "a4ea4bf7ab8fce55a4eb3aa8182a02ff079a50c1de0ed66329c4b4cbdbbf73e8",
+      "rag_lab/strategies/bounded_repair.py": "357978b7d4735931f6bdd6777d95999380782a5492d77edc880ff8afbfa1505d",
+      "rag_lab/strategies/decomposition.py": "3abc82ce9101882590c4caae4f2bb86629056b2ba31ff59c12ac21b4eb14104b",
+      "scripts/holdout_20261210/compare_budgeted_evidence.py": "34eecb935eab690d929c2e856a32dddf43427538d01445fd14340ade3e318cbe"
+    },
+    "tests": {
+      "python": "3.14.10",
+      "passed": 236,
+      "warnings": [
+        "ChromaDB asyncio.iscoroutinefunction deprecation"
+      ]
+    }
+  },
+  "measurements": {
+    "m5": {
+      "detection": {
+        "single_questions": 50,
+        "single_classified_cross": 0,
+        "single_multiple_requested": 0,
+        "accepted_answers_missing_paper": 3,
+        "outputs": 20,
+        "missing_expected_papers": 9,
+        "only_one_present": 2,
+        "would_gain_warning_if_cross": 1,
+        "accepted_despite_missing_paper": 3,
+        "questions": 10,
+        "detected": 0,
+        "exact_request": 8,
+        "two_plus_request": 8
+      },
+      "identity": "b6628e6bf1dcea01ac2e2a9a4e3c110728e95ad561fb0db0fb5c2ae6c6cb9188",
+      "match": true,
+      "decision": "advancement_not_established",
+      "primary_correctness": {
+        "complete_pairs": 55,
+        "mean_delta": -0.013636363636363636,
+        "paired_clusters": 3,
+        "paired_cluster_bootstrap_95": [
+          -0.05,
+          0.010869565217391304
+        ],
+        "full_cohort_bounds": [
+          -0.04583333333333333,
+          0.0375
+        ],
+        "wins": 8,
+        "ties": 40,
+        "losses": 7
+      },
+      "by_arm": {
+        "all": {
+          "outputs": 120,
+          "scored": 115,
+          "scored_answers": 103,
+          "answered_accepted": 75,
+          "accepted_with_precision": 75,
+          "imperfect_precision": 25,
+          "imperfect_precision_but_grounded_in_full_context": 25,
+          "with_unassigned_marker": 4,
+          "with_link_outside_judge_support": 21,
+          "critical_in_accepted": 0,
+          "incomplete_citation_support_in_accepted": 2,
+          "gate_actions": {
+            "verify": 32,
+            "accept": 88
+          },
+          "multi_paper_total": 20,
+          "multi_detected": 0,
+          "median_ms": {
+            "generation": 5276.7,
+            "retrieval": 511.2
+          }
+        },
+        "bm25": {
+          "outputs": 60,
+          "scored": 57,
+          "scored_answers": 51,
+          "answered_accepted": 41,
+          "accepted_with_precision": 41,
+          "imperfect_precision": 15,
+          "imperfect_precision_but_grounded_in_full_context": 15,
+          "with_unassigned_marker": 3,
+          "with_link_outside_judge_support": 12,
+          "critical_in_accepted": 0,
+          "incomplete_citation_support_in_accepted": 1,
+          "gate_actions": {
+            "accept": 47,
+            "verify": 13
+          },
+          "multi_paper_total": 10,
+          "multi_detected": 0,
+          "median_ms": {
+            "generation": 5114.2,
+            "retrieval": 18.6
+          }
+        },
+        "colbert": {
+          "outputs": 60,
+          "scored": 58,
+          "scored_answers": 52,
+          "answered_accepted": 34,
+          "accepted_with_precision": 34,
+          "imperfect_precision": 10,
+          "imperfect_precision_but_grounded_in_full_context": 10,
+          "with_unassigned_marker": 1,
+          "with_link_outside_judge_support": 9,
+          "critical_in_accepted": 0,
+          "incomplete_citation_support_in_accepted": 1,
+          "gate_actions": {
+            "verify": 19,
+            "accept": 41
+          },
+          "multi_paper_total": 10,
+          "multi_detected": 0,
+          "median_ms": {
+            "generation": 5924.5,
+            "retrieval": 1124.7
+          }
+        }
+      }
+    },
+    "pilot": {
+      "detection": {
+        "single_questions": 14,
+        "single_classified_cross": 0,
+        "single_multiple_requested": 0,
+        "questions": 2,
+        "detected": 0,
+        "exact_request": 2,
+        "two_plus_request": 2,
+        "accepted_answers_missing_paper": 0,
+        "outputs": 4,
+        "missing_expected_papers": 0,
+        "only_one_present": 0,
+        "would_gain_warning_if_cross": 0,
+        "accepted_despite_missing_paper": 0
+      },
+      "identity": "d489635cd1e3995f7bf1c12eb6d9b403ec23b502e8255f7c16f85b1ee7dddb75",
+      "match": true,
+      "decision": "advancement_not_established",
+      "primary_correctness": {
+        "complete_pairs": 12,
+        "mean_delta": 0.020833333333333332,
+        "paired_clusters": 2,
+        "paired_cluster_bootstrap_95": [
+          0.0,
+          0.03571428571428571
+        ],
+        "full_cohort_bounds": [
+          -0.017857142857142856,
+          0.125
+        ],
+        "wins": 1,
+        "ties": 11,
+        "losses": 0
+      },
+      "by_arm": {
+        "all": {
+          "outputs": 32,
+          "scored": 30,
+          "scored_answers": 28,
+          "answered_accepted": 27,
+          "accepted_with_precision": 27,
+          "imperfect_precision": 10,
+          "imperfect_precision_but_grounded_in_full_context": 9,
+          "with_unassigned_marker": 0,
+          "with_link_outside_judge_support": 10,
+          "critical_in_accepted": 0,
+          "incomplete_citation_support_in_accepted": 3,
+          "gate_actions": {
+            "accept": 29,
+            "verify": 3
+          },
+          "multi_paper_total": 4,
+          "multi_detected": 0,
+          "median_ms": {
+            "generation": 6017.4,
+            "retrieval": 70.8
+          }
+        },
+        "bm25": {
+          "outputs": 16,
+          "scored": 14,
+          "scored_answers": 13,
+          "answered_accepted": 13,
+          "accepted_with_precision": 13,
+          "imperfect_precision": 5,
+          "imperfect_precision_but_grounded_in_full_context": 5,
+          "with_unassigned_marker": 0,
+          "with_link_outside_judge_support": 5,
+          "critical_in_accepted": 0,
+          "incomplete_citation_support_in_accepted": 2,
+          "gate_actions": {
+            "accept": 15,
+            "verify": 1
+          },
+          "multi_paper_total": 2,
+          "multi_detected": 0,
+          "median_ms": {
+            "generation": 6661.1,
+            "retrieval": 14.5
+          }
+        },
+        "colbert": {
+          "outputs": 16,
+          "scored": 16,
+          "scored_answers": 15,
+          "answered_accepted": 14,
+          "accepted_with_precision": 14,
+          "imperfect_precision": 5,
+          "imperfect_precision_but_grounded_in_full_context": 4,
+          "with_unassigned_marker": 0,
+          "with_link_outside_judge_support": 5,
+          "critical_in_accepted": 0,
+          "incomplete_citation_support_in_accepted": 1,
+          "gate_actions": {
+            "accept": 14,
+            "verify": 2
+          },
+          "multi_paper_total": 2,
+          "multi_detected": 0,
+          "median_ms": {
+            "generation": 5738.3,
+            "retrieval": 169.2
+          }
+        }
+      }
+    },
+    "cross_paper": {
+      "identity": "3d980d9c955868a0c3c6cff54b01bdf1de3e008540a943acdee12c1d7d00ce25",
+      "comparison": {
+        "n": 10,
+        "both_papers": 9,
+        "all_candidates": 3,
+        "all_selected": 2,
+        "avg_final_coverage": 0.5,
+        "lost_in_packing": 1
+      },
+      "budgeted_bm25": {
+        "n": 10,
+        "both_papers": 8,
+        "all_candidates": 2,
+        "all_selected": 0,
+        "avg_final_coverage": 0.3,
+        "lost_in_packing": 3
+      },
+      "pooled_unbudgeted_diagnostic": {
+        "complete": 3,
+        "mean": 0.6,
+        "n": 10
+      }
+    },
+    "synthetic_checks": {
+      "valid_label_wrong_value": {
+        "action": "accept",
+        "answer_returned": true,
+        "status": "answered"
+      },
+      "invalid_label": {
+        "action": "verify",
+        "answer_returned": true,
+        "status": "answered"
+      },
+      "no_passages": {
+        "action": "abstain",
+        "answer_returned": false,
+        "status": "abstained"
+      }
+    }
+  },
+  "upstream_checks": {
+    "files": 71,
+    "python_files": 51,
+    "python_version": "3.14.10",
+    "syntax_failures": [
+      {
+        "repo": "yale-nlp/SciRAG",
+        "path": "longans/pipe.py",
+        "line": 461,
+        "error": "invalid syntax"
+      },
+      {
+        "repo": "yale-nlp/SciRAG",
+        "path": "longans/run.py",
+        "line": 88,
+        "error": "unterminated string literal (detected at line 88)"
+      },
+      {
+        "repo": "yale-nlp/SciRAG",
+        "path": "shortans/scifact/pipe.py",
+        "line": 443,
+        "error": "invalid syntax"
+      }
+    ]
+  },
+  "public_repositories": {
+    "Future-House/paper-qa": {
+      "commit": "c692d0dfeac4a0296599f7fe21a253a58b7ac12a",
+      "committer_date": "2026-10-26T01:56:13Z",
+      "tree": "0c8d3b62f102d667d76365c25d7a960b48d8e0d5",
+      "blobs": {
+        "LICENSE": "7d89c6e2d7dea1388df7efe33222068cdd784f8b",
+        "pyproject.toml": "e97e906610a1bbc6c18a246e96a9d19ee260e012",
+        "src/paperqa/docs.py": "82e6a8526fa39e61922d5a7e68a1f53d96a82247",
+        "src/paperqa/core.py": "3754fb3671f543cc0089ccac42a9684409aae796",
+        "src/paperqa/llms.py": "3b38f65d7e7247908821765c84255a6258aef6a1",
+        "src/paperqa/types.py": "7082f83ede968a01790c9cf2d5f0207083ad562d",
+        "src/paperqa/prompts.py": "f830d0c4096360c51e68b55f39d8d20486f1002c",
+        "src/paperqa/settings.py": "3db39b5a44d189398e3695b7fdcc06272098079d",
+        "src/paperqa/readers.py": "c3a5cbfe68068667874bbf5c5b09e3faf17f4ce6",
+        "src/paperqa/agents/main.py": "85d09e35fb4f7f3009a740ecbe33ef4062834a6f",
+        "src/paperqa/agents/env.py": "f6fe8c9482bae98735720dbdbfd4e094e6931d91",
+        "src/paperqa/agents/tools.py": "77b382167dbd2aa4680211709870c4a998a74885",
+        "src/paperqa/agents/search.py": "946a6b53f53c2f0662d59109675b23fed91ac3aa",
+        "tests/test_agents.py": "1f59d50377dbdccf391c8c19d9383e1b8fa881ed"
+      }
+    },
+    "AkariAsai/OpenScholar": {
+      "commit": "0e9b8fb912273d3dae39e593da86e4f6d3bf8de1",
+      "committer_date": "2025-08-13T04:16:46Z",
+      "tree": "55f7d9ac8c94a50441582e0961bf3dd4adb12914",
+      "blobs": {
+        "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "requirements.txt": "68f8242366db44dd07cb53287f84d73bcfd735b7",
+        "run.py": "6b9765e1d1a4bb502ba9d2d00da8eb749a2442da",
+        "src/instructions.py": "d8f68e00dfe8ae7967ce97582970f9b81b01a5a0",
+        "src/open_scholar.py": "46a582b5c3a718ff104f046012d9a9ae8cceb0a2",
+        "src/use_search_apis.py": "20a8cdc9b51be3639488fedad743972a08d603f0",
+        "src/utils.py": "47cee54a38d3837435ed542f4b787a5c22feac2a"
+      }
+    },
+    "yale-nlp/SciRAG": {
+      "commit": "56b0a0894b6a5d117e72d0dc8cd08b39c1267b7e",
+      "committer_date": "2025-11-20T06:22:29Z",
+      "tree": "7a4e44688bfe42d39ae50751d32486e016a7ed0d",
+      "blobs": {
+        "environment.yml": "60c19d039f6510331ee27e3540c62ee6a57b5d2f",
+        "README.md": "1f8ab8f458f0f8ae455b68a07e0f61dd7503b77b",
+        "longans/pipe.py": "bd188b6f587f9df0c95c59cddf7caaf875651891",
+        "longans/config.yaml": "bca36afec3ed2fc93312b7f9eebe8e110b1a1ca7",
+        "longans/web_search.py": "c6b3b9629c855c886492e2f05bcb35da24669e50",
+        "longans/run.py": "4ede31d3c48abc0a397a926205fc5c706de7554f",
+        "longans/run.sh": "b32b3ef1e8250bf9e66a6c5245167c79a46e2b28",
+        "longans/llms/openai_model.py": "ac824cedc9483dc1cd048b32c629bdf234430139",
+        "longans/instructions.py": "238e5fbaa82e35f08b31939d4a5b2ebb90541222",
+        "shortans/scifact/pipe.py": "0d1745705a921d903477c2471f9178620e9a7fdb"
+      }
+    },
+    "elicit/elicit-paper-search-eval": {
+      "commit": "010b6abc530d9e37d9e1fc3bd115f841395dc494",
+      "committer_date": "2026-08-05T03:28:17Z",
+      "tree": "03f3d83657d41a9be471d34dcbcf2b2041d3c05b",
+      "blobs": {
+        "LICENSE": "c961917da66b7f5b91411bac4644dcac9a713d72",
+        "README.md": "b3d397a3b1dd119b85cd799d4f2fcefd4ae5cbc4",
+        "pyproject.toml": "efd62d15ed9ad9173851ab413a8d2dc420bd4b3e",
+        "score.py": "390cfaa64cbb99fc215e542566bf8b6e3d35ab65",
+        "search.py": "693d3a4f35581121585d6a52bd6679946f4cb7ee",
+        "tests/test_score.py": "6b7b415532fa4b4dd1de7fb9c5a43a9953e813e5"
+      }
+    },
+    "elicit/api-examples": {
+      "commit": "7579644c5b4a77d9694a6fa101be6d7c5a9508d1",
+      "committer_date": "2026-12-11T16:41:38Z",
+      "tree": "3bb2aa4934f3b96e8c4a3bedf15c5d521b9a37af",
+      "blobs": {
+        "LICENSE": "c961917da66b7f5b91411bac4644dcac9a713d72",
+        "python/5_systematic_review.py": "1d1e4a9ebf98bcc5731188a502e90dbd160f51ae",
+        "python/3_create_report.py": "4444d22932d2dddcce49d79232640c522f9a3893",
+        "integrations/cli/elicit.py": "e37ebef27769f98e7f09be9d6bf16737f9d0f536"
+      }
+    },
+    "gleanwork/api-client-python": {
+      "commit": "5857be092ea23d3c62ddbdcf94efc4212d2bb6f8",
+      "committer_date": "2026-12-10T22:17:44Z",
+      "tree": "ccd30d520773ce7e361ddb9879be62aff8de56a5",
+      "blobs": {
+        "LICENSE": "2ff037160759b6d18a9c4891b89244dbed7cd697",
+        "pyproject.toml": "b6434cb2df70dcd3a44687d6d66bca9d27cc5ad1",
+        "src/glean/api_client/client_chat.py": "88feeb87270e1b45f80ae1d695e4062f95efb868",
+        "src/glean/api_client/search.py": "7d8c07a050180f4b016efce086fc57b2cab93485",
+        "src/glean/api_client/models/chatrequest.py": "cd4fd08ef193cc99cf7e09aed1595dad6958e90b",
+        "src/glean/api_client/models/chatmessagecitation.py": "fd88f7322201cc000585403ae88fc65819fd4a96",
+        "src/glean/api_client/models/chatcitationsnippet.py": "a54603878f6618b9dbfde322204655bedb69ed46",
+        "src/glean/api_client/models/chatcitationannotation.py": "752c02f73232ca56efc6eecc02714126d627b82d",
+        "src/glean/api_client/models/documentpermissionsdefinition.py": "eccaf568e71b9e892f42a9c481da6bc879082ff2",
+        "src/glean/api_client/models/searchrequest.py": "d2be1d9ab320f9c5f381afc45fcbeb9b1a69370e"
+      }
+    },
+    "amazon-science/RAGChecker": {
+      "commit": "6091f08c00e676e87a970f2aeb4a23a484746348",
+      "committer_date": "2024-12-13T13:24:31Z",
+      "tree": "93e254bfc88d4d8bafbcb08da029d0039c043bfb",
+      "blobs": {
+        "LICENSE": "67db8588217f266eb561f75fae738656325deac9",
+        "pyproject.toml": "01f26e294801e55bd462558c2cb4cf095ce13e72",
+        "ragchecker/computation.py": "eb81a53dffc170f15534155cada7345b6142d386",
+        "ragchecker/evaluator.py": "53a3e9f92fbfa8ae57392f55dda397a81ec78413",
+        "ragchecker/metrics.py": "9b7d082fdf7714df307ab8c72b50c9e879a1e478"
+      }
+    },
+    "onyx-dot-app/onyx": {
+      "commit": "b5db7b80dafd2e0fe2785ad6f35497ed2a55d496",
+      "committer_date": "2026-12-12T11:11:31Z",
+      "tree": "91d6cc759e2d15c0748a68dc79e08a18be46540a",
+      "blobs": {
+        "LICENSE": "adedc9c96af1a84fa0eeb35361cd4e04c8611b83",
+        "backend/ee/LICENSE": "1352aacb64c4a1cc38d81bb50a963dfbfea8472c",
+        "backend/requirements/default.txt": "27d299349bcb27951f9ba51b1210dec5e302424a",
+        "backend/onyx/context/search/pipeline.py": "053311a837837feeab60145e7fccc41fe726190c",
+        "backend/onyx/context/search/preprocessing/access_filters.py": "927addb846e7e5e9f877091c68593d619fbcd7cb",
+        "backend/onyx/context/search/retrieval/search_runner.py": "aa06314a3f8edb1df269b70ef98d1cc12fceae0c",
+        "backend/onyx/chat/history_store.py": "cd6db0a249c0d65d5682df82d613b5dbf28cd5dc",
+        "backend/onyx/chat/citation_processor.py": "2a7e0ec332ded996e13bc71807fb13f5ce476c6c",
+        "backend/onyx/chat/checkpoint.py": "a9b07639f22ab8f7328d6e0aaa1d3e0a6766a158",
+        "backend/onyx/chat/restoration.py": "3bbe2f88e87b1bcfce2d12fe5c6d51203f111075",
+        "backend/onyx/cache/factory.py": "a0dd655bffa510795c5e20dc1cb08bd6b46b607c",
+        "backend/onyx/cache/interface.py": "c5fc6276d231462c662be672b4c5dbacb6112844",
+        "backend/onyx/document_index/opensearch/search.py": "297382c129097d05eb40fe2f53d9b07acf5f7518",
+        "backend/tests/unit/onyx/chat/test_citation_processor.py": "deb8857efa6ea674def47561e2fa495a9355c763",
+        "deployment/docker_compose/docker-compose.yml": "d7bbaa7731292417e90475a800ad106af13ac7a5"
+      }
+    }
+  }
+}

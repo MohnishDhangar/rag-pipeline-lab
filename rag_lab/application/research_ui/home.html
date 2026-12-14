@@ -1,0 +1,190 @@
+{% extends 'base.html' %}
+{% block main %}
+{% if local %}<script defer src="/reader.js" integrity="{{ integrity }}"></script>{% endif %}
+<main class="layout" id="main">
+  <aside id="papers">
+    <a class="skip" href="#question">Skip to the research question</a>
+    <div class="row"><h2>Papers</h2><span class="count">{{ picker|length }}</span></div>
+    <p class="muted">{% if comparisons %}Choose up to six. Leave all unchecked to search the collection.{% else %}Select one paper. Comparisons are disabled.{% endif %}</p>
+    {% if local %}
+    <div id="filter-tools" hidden>
+      <label class="sr" for="filter">Filter by title, author or paper ID</label>
+      <input type="search" id="filter" placeholder="Title, author or paper ID" autocomplete="off" spellcheck="false">
+      <span role="status" id="matches"></span>
+    </div>
+    {% endif %}
+    <div class="choices" role="group" aria-label="Paper selection">
+    {% for ref, title, checked in picker %}
+      <label{% if local %} data-search="{{ keywords[ref] }}"{% endif %}><input type="{% if comparisons %}checkbox{% else %}radio{% endif %}" name="paper" value="{{ ref }}" form="query"{% if checked %} checked{% endif %}>{{ title }}</label>
+    {% endfor %}
+    </div>
+    <form action="/reset" method="post"><input type="hidden" name="csrf" value="{{ csrf }}">
+      <button class="link">Reset paper selection</button></form>
+    <a class="mobile-only" href="#question">Return to question ↑</a>
+    <div class="rule"></div>
+    <h2>Recent questions</h2>
+    {% if history %}
+    <ol class="history">
+    {% for item in history %}
+      <li><a href="/turn/{{ item.trace_id }}"{% if view and item.trace_id == view.trace %} aria-current="page"{% endif %}>{{ item.question }}</a></li>
+    {% endfor %}
+    </ol>
+    {% else %}<p class="muted">Questions stay in this session until you sign out.</p>{% endif %}
+  </aside>
+  <section class="workspace{% if view %} results{% endif %}">
+    <div class="row strap"><div class="eyebrow">Local search &nbsp; / &nbsp; {{ backend }}</div>
+      <a class="mobile-only" href="#papers">Papers ({{ picker|length }}) ↓</a></div>
+    <h1>Find evidence</h1>
+    <form id="query" action="/search" method="post">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="replace" value="1">
+      <label for="question" class="sr">Research question</label>
+      <div class="searchbar">
+        <textarea id="question" name="question" rows="2" maxlength="2048" required autocomplete="off" spellcheck="false" placeholder="Ask about a method, measurement or experiment…">{{ draft|default("") }}</textarea>
+        <button class="primary">Search</button>
+      </div>
+    </form>
+    {% if local %}<div id="progress" class="hint" role="status"></div>{% endif %}
+    <div class="scope">
+      {% for ref, title, checked in picker if checked %}<a href="#papers">{{ title }}</a>
+      {% else %}<a href="#papers">All {{ picker|length }} papers</a>{% endfor %}
+      <span>Follow-ups use the checked papers.</span>
+    </div>
+    {% if error %}<p class="notice" role="alert">{{ error }}</p>{% endif %}
+    {% if not view %}
+      <section class="intro">
+        <h2>Start with a research question</h2>
+        <p>Name a paper or select it from the collection. Compare the exact wording across papers, then open the physical PDF page to check the result.</p>
+        {% if local %}
+        <div class="examples">
+          <button type="button" data-use="ask" hidden class="example" value="How were the boundary conditions enforced?">How were the boundary conditions enforced? <span>↗</span></button>
+          <button type="button" data-use="ask" hidden class="example" value="How many collocation points were used?">How many collocation points were used? <span>↗</span></button>
+        </div>
+        <p class="hint">Your question stays on this computer. This reader shows passages and does not generate answers.</p>
+        {% endif %}
+        {% if fixture %}
+        <form method="post" action="/search">
+          <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="replace" value="1">
+          {% if 'alder' in allowed and 'birch' in allowed %}
+          <button class="example" name="question" value="Compare sampling points and boundary conditions in Alder Flow and Birch Basin.">Compare sampling points and boundary conditions in Alder Flow and Birch Basin <span>↗</span></button>
+          {% endif %}
+          {% if 'birch' in allowed %}<button class="example" name="question" value="What time step did Birch Basin use?">What time step did Birch Basin use? <span>↗</span></button>{% endif %}
+        </form>
+        {% endif %}
+      </section>
+    {% else %}
+      <section class="question">
+        <div class="row"><div class="eyebrow">Your question</div>
+        {% if local %}<button type="button" data-use="again" hidden class="link">Edit question</button>{% endif %}</div>
+        <h2>{{ view.question }}</h2>
+      </section>
+      {% if view.clarify %}
+        <div role="status" class="notice"><strong>Which paper{% if view.comparison %}s{% endif %} did you mean?</strong>
+        {{ view.notice }}</div>
+      {% else %}
+        {% if not view.scoped and view.snippets %}
+          <p class="muted">Searched all permitted papers. Select a title to narrow the results.</p>
+        {% endif %}
+        {% if view.missing %}
+          <div role="status" class="notice"><strong>Missing evidence for {{ view.missing|join(', ') }}</strong> {{ view.notice }}</div>
+        {% endif %}
+        {% if view.answer %}
+        <section class="answer"><h2>Quoted evidence</h2>
+          {% for item in view.answer.claims %}
+            <p class="papertext">“{{ item.quote }}” <a href="{{ view.snippets[item.passage_ids[0]].url }}">[SOURCE {{ item.label }}]</a></p>
+          {% endfor %}
+          {% for gap in view.answer.gaps %}<p class="notice">{{ gap }}</p>{% endfor %}
+        </section>
+        {% elif quote_enabled and quote_requested %}
+          <p class="notice" role="status">Quotation unavailable. You can still inspect the passages below.</p>
+        {% elif quote_enabled %}
+          <form method="post" action="/quote/{{ view.trace }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="example">Find exact quotations</button>
+            <p class="hint">{% if fixture %}Offline simulation. No data leaves this demo.{% else %}Sends this question and the displayed passages to Gemini Cloud once.{% endif %}</p>
+          </form>
+        {% endif %}
+        {% if view.fields and view.snippets %}
+        <section class="matrix">
+          <div class="row"><h2>Where to look</h2>
+            {% if view.gaps %}<span class="flag">{{ view.gaps }} open</span>{% endif %}
+            {% if view.cautions %}<span class="flag">{{ view.cautions }} to check</span>{% endif %}
+          </div>
+          <p class="muted">These sentences are reading aids. Check the units and experimental conditions in each excerpt. A gap means the displayed text may be insufficient.</p>
+          {% if view.papers|length > 2 %}<p class="hint">Scroll across the table for additional papers.</p>{% endif %}
+          <div class="scroll" tabindex="0" role="region" aria-label="Evidence table">
+          <table{% if view.papers|length <= 2 %} class="pair"{% endif %}>
+            <caption class="sr">Passage and PDF page links by property and paper</caption>
+            <thead><tr><th scope="col">Property</th>{% for paper in view.papers.values() %}<th scope="col">{{ paper }}</th>{% endfor %}</tr></thead>
+            <tbody>
+            {% for property, cells in view.fields.items() %}
+            <tr><th scope="row">{% if property == view.question or property|length > 110 %}Question{% else %}{{ property }}{% endif %}</th>
+              {% for key in view.papers %}
+              <td data-paper="{{ view.papers[key] }}">
+              {% if key not in cells %}<span class="muted">Not requested</span>
+              {% else %}
+                <div class="state {{ cells[key].status }}">{{ {'gap':'No clear match', 'check':'Check context', 'value':'Quantity nearby', 'related':'Related wording'}[cells[key].status] }}</div>
+                <div class="reason">{{ cells[key].reason }}</div>
+                {% for link in cells[key].links %}
+                <blockquote>{{ link.lead.text }}</blockquote>
+                <a class="cite" aria-label="{{ link.p.title }}, passage {{ link.n }}, PDF page {{ link.p.page }}" href="{{ link.url }}">[{{ link.n }}] p. {{ link.p.page }}</a>
+                <a class="nearby" href="#passage-{{ link.n }}">In context ↓</a>
+                {% endfor %}
+              {% endif %}
+              </td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+          </div>
+        </section>
+        {% endif %}
+        {% if view.snippets %}
+        <div class="row" id="originals"><h2>Original passages</h2><span class="count">{{ view.snippets|length }}</span></div>
+        <details class="provenance"><summary>How this result was assembled</summary>
+          <p>{{ view.hits }} of 20 requested hits · {{ view.snippets|length }} of 6 passages · {{ view.words }} of 4,000 wordpieces, including source labels.</p>
+          <p>Displayed context SHA-256 <code>{{ view.digest }}</code></p>
+          {% if local %}
+          <form method="post" action="/record/{{ view.trace }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button>Save source record</button>
+            <p class="hint">Includes your question, passages and highlights. Keep this private. Check the downloaded file with <code>verify-record</code>.</p>
+          </form>
+          {% endif %}
+        </details>
+        {% for link in view.snippets.values() %}
+          <article>
+            <div class="row" id="passage-{{ link.n }}">
+              <span class="number">{{ link.n }}</span>
+              <h3>{{ link.p.title }}</h3>
+              <a class="page" href="{{ link.url }}">PDF p. {{ link.p.page }} ↗</a>
+            </div>
+            <p class="papertext">{% for selected, text in link.parts %}{% if selected %}<mark class="focus">{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}</p>
+            <div class="source"><span>Edition {{ link.p.edition[:12] }} · Characters {{ link.p.start }}–{{ link.p.end }}</span><span>Passage {{ link.p.id }}</span></div>
+          </article>
+        {% endfor %}
+        {% else %}
+        <section class="intro"><h2>No matching passages</h2>{% if not view.missing %}<p>{{ view.notice }}</p>{% endif %}</section>
+        {% endif %}
+      {% endif %}
+      <footer>
+        {% if local %}<a href="#question">Ask a follow-up ↑</a>
+        {% elif view.feedback %}<strong role="status">Feedback recorded</strong>
+        {% else %}
+        <form action="/feedback/{{ view.trace }}" method="post" class="feedback">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <label for="reason">Feedback</label>
+          <select name="reason" id="reason">
+            <option value="wrong_passage">Wrong passage</option><option value="missing_evidence">Missing evidence</option>
+            {% if view.answer %}<option value="wrong_quotation">Wrong quotation</option>{% endif %}
+            <option value="wrong_page">Wrong page</option><option value="helpful">Helpful</option>
+          </select><button>Send feedback</button>
+        </form>
+        {% endif %}
+        <span class="muted">Trace {{ view.trace }}</span>
+      </footer>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

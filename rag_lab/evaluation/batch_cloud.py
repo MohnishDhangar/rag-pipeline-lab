@@ -4,7 +4,7 @@ import re
 
 import requests
 
-from rag_lab.llms.cloud import cloud_session
+from rag_lab.llms.cloud import block_legacy_paid_cloud, cloud_session
 from rag_lab.llms.gpt_adapter import InferenceError
 
 
@@ -19,7 +19,7 @@ class BatchCloud:
         prefix = '' if location == 'global' else f'{location}-'
         self.api = f'https://{prefix}aiplatform.googleapis.com/v1'
         self.parent = f'projects/{project}/locations/{location}'
-        self.http = http or cloud_session(project)
+        self.http = http
 
     def _response(self, response):
         if not response.ok:
@@ -27,6 +27,8 @@ class BatchCloud:
         return response.json()
 
     def submit(self, specification):
+        if self.http is None:
+            block_legacy_paid_cloud()
         try:
             response = self.http.post(f'{self.api}/{self.parent}/batchPredictionJobs', json=specification, timeout=(20, 60))
         except requests.RequestException:
@@ -47,7 +49,8 @@ class BatchCloud:
         # A returned resource name can use the project's number. Resolve the
         # job through the configured project even when an operator adopts it.
         path = f'{self.parent}/batchPredictionJobs/{parts[-1]}'
-        return self._response(self.http.get(f'{self.api}/{path}', timeout=(20, 60)))
+        http = self.http if self.http is not None else cloud_session(self.project)
+        return self._response(http.get(f'{self.api}/{path}', timeout=(20, 60)))
 
 
 class BigQueryStaging:

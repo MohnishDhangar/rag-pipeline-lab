@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+{% block title %}{{ p.title }} · Page {{ p.page }}{% endblock %}
+{% block main %}
+<main id="main" class="reader">
+  <a href="/turn/{{ trace }}">← Back to evidence</a>
+  <div class="eyebrow">Physical PDF page {{ p.page }} &nbsp; / &nbsp; Edition {{ p.edition[:12] }}</div>
+  <h1>{{ p.title }}</h1>
+  <div class="row">
+    <a class="primary" href="/pdf/{{ trace }}/{{ ref }}#page={{ p.page }}" target="_blank" rel="noopener noreferrer">Open PDF at page {{ p.page }} ↗</a>
+    <a href="#match">Jump to highlighted excerpt</a>
+  </div>
+  <div class="spread">
+    <section><h2>Original page</h2>
+      <img src="/preview/{{ trace }}/{{ ref }}" alt="Page {{ p.page }} of {{ p.title }}. Extracted text follows.">
+    </section>
+    <section><h2>Page transcript</h2>
+      <p class="muted">Check equations and tables in the original. Text extraction can change how they appear.</p>
+      <pre>{{ page[:p.start] }}<mark id="match" tabindex="0">{% for selected, text in parts %}{% if selected %}<span class="focus">{{ text }}</span>{% else %}{{ text }}{% endif %}{% endfor %}</mark>{{ page[p.end:] }}</pre>
+      <div class="source">Passage {{ p.id }} · Characters {{ p.start }}–{{ p.end }}</div>
+      <details class="provenance"><summary>Check this source</summary>
+        <p>Physical PDF page {{ p.page }}. Positions count from zero in the extracted transcript, up to but excluding {{ p.end }}.</p>
+        <p>PDF SHA-256 <code>{{ p.edition }}</code></p>
+      </details>
+    </section>
+  </div>
+</main>
+{% endblock %}

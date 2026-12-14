@@ -1,0 +1,5 @@
+**
+!Containerfile
+!requirements.lock
+!wheelhouse/
+!wheelhouse/*.whl

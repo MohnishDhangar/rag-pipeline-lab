@@ -15,7 +15,13 @@ RATES = {('gemini-3.5-flash-lite', 'flex'): ('0.15', '1.25'),
          ('gemini-4-hydrogen', 'batch'): ('0.75', '3.75')}
 
 
+def _nonnegative_integer(value):
+    return type(value) is int and value >= 0
+
+
 def estimate(model, tier, input_tokens, output_tokens):
+    if not all(_nonnegative_integer(value) for value in (input_tokens, output_tokens)):
+        raise ValueError('Token counts must be nonnegative integers')
     try:
         input_rate, output_rate = RATES[model, tier]
     except KeyError:
@@ -79,9 +85,14 @@ class BenchmarkSpend:
         data = json.loads(self.path.read_text())
         if data.get('schema') != 'benchmark-estimates-v1':
             raise ValueError('Unsupported benchmark spend ledger')
+        charges = data.get('charges')
+        if not isinstance(charges, dict) or not all(_nonnegative_integer(cost) for cost in charges.values()):
+            raise ValueError('Invalid charge in benchmark spend ledger')
         return data
 
     def reserve(self, micro_usd, *, key=None, reuse=False):
+        if not _nonnegative_integer(micro_usd):
+            raise ValueError('Reservation must be a nonnegative integer in microdollars')
         key = key or uuid4().hex
         with output_lock(self.path):
             data = self._read()
@@ -101,6 +112,8 @@ class BenchmarkSpend:
         return max(0, self.limit - sum(self._read()['charges'].values()))
 
     def settle(self, key, micro_usd):
+        if not _nonnegative_integer(micro_usd):
+            raise ValueError('Settlement must be a nonnegative integer in microdollars')
         with output_lock(self.path):
             data = self._read()
             if key not in data['charges']:

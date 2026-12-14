@@ -12,7 +12,7 @@ from rag_lab.evaluation.jsonl_io import read_jsonl
 from rag_lab.evaluation.judge import JudgeScores, SYSTEM, judge_items, judge_scores
 from rag_lab.evaluation.provider_judge import eligible, row_key
 from rag_lab.evaluation.spend import BenchmarkSpend, atomic_json, estimate, output_lock, request_estimate
-from rag_lab.llms.cloud import gemini_request, gemini_text, gemini_usage
+from rag_lab.llms.cloud import block_legacy_paid_cloud, gemini_request, gemini_text, gemini_usage
 from rag_lab.llms.gpt_adapter import InferenceError
 
 MODEL = 'gemini-4-hydrogen'
@@ -207,6 +207,10 @@ def _release_rejected(path, state, spend, submissions, directory, requests, phas
 
 
 def submit(directory, cloud, max_usd):
+    from .batch_cloud import BatchCloud
+
+    if isinstance(cloud, BatchCloud) and cloud.http is None:
+        block_legacy_paid_cloud()
     prepared = load_prepared(directory)
     directory = Path(directory).resolve()
     path = directory / 'job.json'
@@ -410,6 +414,8 @@ def main(argv=None):
             if not args.results.is_file():
                 raise FileNotFoundError(args.results)
             report = import_results(args.directory, read_jsonl(args.results))
+        elif args.action in ('submit', 'import'):
+            block_legacy_paid_cloud()
         else:
             from rag_lab.evaluation.batch_cloud import BatchCloud, BigQueryStaging, StorageStaging
             from rag_lab.llms.cloud import CloudSettings
@@ -425,18 +431,9 @@ def main(argv=None):
             else:
                 raise ValueError('Specify --bigquery-dataset or --gcs-bucket for live Batch work')
             cloud = BatchCloud(settings.project, settings.location, staging)
-            if args.action == 'submit':
-                report = submit(args.directory, cloud, args.max_estimated_usd)
-            else:
-                job = status(args.directory, cloud, adopt=getattr(args, 'adopt_job', None))
-                report = {key: job.get(key) for key in ('name', 'state', 'createTime', 'startTime', 'endTime',
-                                                        'completionStats')}
-                if args.action == 'import':
-                    if job['state'] not in FINAL_STATES:
-                        raise ValueError('Wait for a terminal Cloud Batch job state before importing')
-                    prepared = load_prepared(args.directory)
-                    results = cloud.staging.results(job, prepared['batch_id']) if job.get('outputInfo') else []
-                    report.update(import_results(args.directory, results, cloud_final=True))
+            job = status(args.directory, cloud, adopt=getattr(args, 'adopt_job', None))
+            report = {key: job.get(key) for key in ('name', 'state', 'createTime', 'startTime', 'endTime',
+                                                    'completionStats')}
     except (OSError, ValueError, InferenceError) as exc:
         parser.exit(1, f'{parser.prog}: {exc}\n')
     print(json.dumps(report, indent=2))
