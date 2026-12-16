@@ -1,0 +1,11 @@
+priority,owner,change,acceptance check,evidence
+P0,Reader,Keep withdrawals and corrections linked to the affected value,"Flag withdrawn and denied measurements. Preserve explicit resets and unrelated positive controls. Repeat across a page break.",details11.json and followup.csv
+P0,Reader and model integration,Block ineligible quotations before approval,"An invalidated field cannot appear as an isolated eligible quotation. Test original confirmed withdrawn and conjectural variants together.",selection.csv
+P0,Comparison,Require evidence for the metric and unit of analysis,"Five previously conflated pairs withhold or distinguish. Keep top-2 and overall matching controls.",followup.csv
+P1,Question parsing,Preserve both sides of comparisons,"Report training time versus inference time returns a separate visible gap for the absent field. Preserve 23 other omission checks.",followup.csv
+P1,Evaluation,Bind displayed selections to the original delivery,"Detect omissions duplications and altered quotations. Validate the retained original capture and displayed order.",selection-grades.json
+P1,Interaction design,Attach model choices to fields,"Empty model selection leaves the extraction status intact. Identify author and target separately in a mixed-role view.",RC11-audit.md
+P1,Scope,Distinguish an in-paper attribution from a title request,"Resolve the six answerable named-author cases and explicitly withhold seven missing values. Never silently broaden selected papers.",replay11.csv
+P2,Retrieval,Make six-passage trade-offs visible,"Show per-paper and per-property coverage and provide a deliberate next action in every question ordering.",ordering.csv
+P1,Release engineering,Supply the intended installed artifact and test evidence,"Provide a complete digest inventory dependencies tokenizer and exact build. Qualify the PDF worker on the supported host and rerun recovery.",audit.json
+P1,Independent review,Freeze unfamiliar families and obtain independent human labels,"Report critical errors and useful recovery separately. Compare local deterministic and human-selected views before any paid utility study.",RC11-prompt.md
