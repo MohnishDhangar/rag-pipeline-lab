@@ -1,0 +1,1026 @@
+diff --git a/source/rag_lab/copilot/assistant.py b/source/rag_lab/copilot/assistant.py
+index caa8ccc..2bcbfbb 100644
+--- a/source/rag_lab/copilot/assistant.py
++++ b/source/rag_lab/copilot/assistant.py
+@@ -21,7 +21,7 @@ from rag_lab.copilot.library import Edition, LibraryError
+ from rag_lab.copilot.quotations import INSTRUCTION
+ from rag_lab.copilot.reading import _pieces
+ from rag_lab.copilot.qualifications import Qualifications
+-from rag_lab.copilot.propositions import ordered_values, role
++from rag_lab.copilot.propositions import explicit_prior, ordered_values, role
+ from rag_lab.copilot.facts import comparison, dataset, literals, support
+ from rag_lab.copilot.science_search import Collection, POLICIES
+ from rag_lab.copilot.scope import Query
+@@ -223,7 +223,7 @@ def select_entries(library, paper, papers):
+ def describe(result, rows, selected, mode):
+     refs = {p.id:i for i,p in enumerate(result.passages,1)}
+ 
+-    def span(lead, need):
++    def span(lead, need, *, verified=True):
+         ref = refs[lead.passage_id]
+         passage = result.passages[ref-1]
+         start, end = lead.start-passage.start, lead.end-passage.start
+@@ -236,9 +236,15 @@ def describe(result, rows, selected, mode):
+         if need.property.casefold() in pair:
+             a, b = pair[need.property.casefold()]
+             assignment['assigned'] = dict(start=lead.start+a, end=lead.start+b, text=lead.text[a:b])
++        attribution = role(_plain(lead.text))
++        if _plain(lead.text).rstrip('.').casefold() == need.property.casefold():
++            attribution = 'heading'
++        elif (not verified and attribution in ('prior', 'target', 'reported')
++              and not (attribution=='prior' and explicit_prior(lead.text, need.property))):
++            # A discarded lexical match cannot establish authorship or intent.
++            attribution = 'uncertain'
+         return dict(ref=ref, start=lead.start, end=lead.end, text=lead.text, **assignment,
+-                    role='heading' if _plain(lead.text).rstrip('.').casefold()==need.property.casefold()
+-                    else role(_plain(lead.text)),
++                    role=attribution,
+                     standalone=lead in repeated.get((passage.paper_id,lead.text),()),
+                     page=passage.page, measurements=list(literals(lead.text)),
+                     dataset=dataset(" ".join(lead.text.split())))
+@@ -252,7 +258,7 @@ def describe(result, rows, selected, mode):
+     fields = []
+     seen = {}
+     for need, row in zip(result.request.needs, rows, strict=True):
+-        leads = [span(lead,need) for lead in row.leads]
++        leads = [span(lead, need, verified=row.status=='value') for lead in row.leads]
+         alternatives = [leads] if row.status=='value' else []
+         if alternatives and len(leads)==1 and leads[0]['standalone'] and not need.method:
+             # Independent, complete repetitions can each suffice. Never
+@@ -267,7 +273,7 @@ def describe(result, rows, selected, mode):
+                            evidence_sets=alternatives,
+                            support=support(row), paper=row.paper_id, requirement=asdict(need), leads=leads))
+     t = result.trace
+-    decision, explanation = comparison(fields)
++    decision, explanation = comparison(fields, result.request.question)
+     return dict(schema='personal-answer-v6', comparison_decision=decision,
+                 resolved=list(result.request.paper_ids), mode=mode, paper=asdict(selected[0]) if len(selected)==1 else None,
+                 papers=[asdict(p) for p in selected], question=result.request.question,
+diff --git a/source/rag_lab/copilot/facts.py b/source/rag_lab/copilot/facts.py
+index 6c65b5a..59be037 100644
+--- a/source/rag_lab/copilot/facts.py
++++ b/source/rag_lab/copilot/facts.py
+@@ -4,17 +4,17 @@ from __future__ import annotations
+ from dataclasses import dataclass, replace
+ import re
+ 
+-from . import protocol, quantities
++from . import protocol, quantities, study_fields
+ from .conditions import matches, requested_settings
+ from .quotations import BOUNDARIES, NUMBERS, REFERENCE, UNITS, experiments
+ from .qualifications import Qualifications
+ from .attribution import attributed, citation
+ from .reading import (_CAVEAT, _EXTRA, _method_reading, _negative, _read, Reading)
+-from .propositions import assertions, duration_question, ordered_values, predicate, requested_role
++from .propositions import (assertions, cited_method, duration_question, explicit_prior, ordered_values,
++                           predicate, requested_role)
+ from .scope import Need, properties, _SCIENCE
+ from .roles import _LOCATOR
+ from .assertions import Conditions, accuracy_predicate, conditions, eligible, measurements, setting_text
+-from rag_lab.retrieval.scientific_evidence import clauses
+ 
+ _ADDITIONAL = re.compile(r'\b(?:training (?:data(?:set)?|set)|(?:prediction |classification )?accuracy)\b', re.I)
+ _TRAINING = re.compile(r'\b(?:training (?:data(?:set)?|set) (?:was |were |is |are |contained |consisted of |comprised |included |came from )|'
+@@ -58,12 +58,15 @@ class Requirement(Need):
+ 
+ 
+ _JOIN_REQUESTS = r'(?:and|or|as well as|along with|together with|in addition to|plus|versus|vs\.?)'
+-_BREAK = re.compile(rf'\s*(?:, +(?:{_JOIN_REQUESTS} )?|; +|[?!.] +| +{_JOIN_REQUESTS} +)', re.I)
++_BREAK = re.compile(rf'\s*(?:, +(?:{_JOIN_REQUESTS} )?|; +|[?!] +|(?<!\beq)(?<!\bfig)(?<!\bsec)(?<!\bvs)\. +| +{_JOIN_REQUESTS} +)', re.I)
+ _COMMAND = re.compile(r'^(?:(?:what|which|were|was|is|are|the|please|give|show|their|also|report|list|'
+                       r'compare|include|identify|provide|for|in|each|both|all|papers?|studies|across|extract|specify|summarize)\b[\s,:]*)+', re.I)
+ 
+ 
+ def _parts(text):
++    if len(_LOCATOR.findall(text)) >= 2 and re.search(
++            r'\b(?:shared by|common to|agree|consistent|unambiguous|same value)\b', text, re.I):
++        return [text]
+     # Preserve explicitly coordinated compound properties.
+     # Fronted scope belongs to every coordinated request. A comma here
+     # is not a field separator ("In the lower bay trial, what ...?").
+@@ -96,13 +99,17 @@ def _parts(text):
+ 
+ 
+ def _terms(part):
++    if re.search(r'\bBLEU score\b', part, re.I) and len(_LOCATOR.findall(part)) == 2 and re.search(
++            r'\b(?:shared by|common to|agree|consistent|unambiguous|same value)\b', part, re.I):
++        return ['BLEU score']
+     hits = list(quantities.terms(part))
+     specific = {offset for offset,_ in hits}
+     hits.extend((m.start(),m[0]) for m in _ADDITIONAL.finditer(part))
+     if duration_question(part) and 'training time' not in part.casefold():
+         hits.append((0,'training time'))
+     for match in _SCIENCE.finditer(part):
+-        if match.start() in specific:
++        if match.start() in specific or (match[0].casefold().endswith('epochs')
++                and any(label == 'epochs' for _, label in hits)):
+             continue
+         for name in properties(match[0]):
+             hits.append((match.start(),name))
+@@ -132,7 +139,7 @@ def bind(request, editions):
+     if request.unresolved_scope:
+         return replace(request, needs=())
+     bound = []
+-    for paper, text in clauses(request).items():
++    for paper, text in study_fields.scoped_clauses(request).items():
+         if request.methods:
+             items = [(n, False) for n in request.needs if n.paper_id == paper]
+         else:
+@@ -149,6 +156,8 @@ def bind(request, editions):
+                         and re.fullmatch(r'what (?:were|are) they[.?!]*',part,re.I)):
+                     continue
+                 fields = _terms(part)
++                if not fields or not any(f.casefold() in request.question.casefold() for f in fields):
++                    part = study_fields.original_fragment(request, part)
+                 if fields:
+                     items.extend((Need(paper,f,part), False) for f in fields)
+                 else:
+@@ -181,12 +190,19 @@ def bind(request, editions):
+                 and re.search(r'\band\b', text, re.I)
+                 and re.search(r'\bon (?:the |a )?(?:GPU|CPU|TPU)[.?!]*$', text, re.I)):
+             shared_device = conditions(text).device
++        fitting = {'optimizer', 'batch size', 'learning rate', 'weight decay', 'momentum'}
++        common_phase = ''
++        if (len(items)>1 and pair_names <= fitting and re.search(
++                r'\b(?:for|during|in) (?:pre[- ]?training|fine[- ]?tuning)[.?!]?$', text, re.I)):
++            common_phase = study_fields.phase(text)
+         for index, ((need,unknown), settings) in enumerate(zip(items,groups,strict=True)):
+             part = need.clause
+             if not settings and len(shared)==1 and not request.methods and not unknown:
+                 settings = shared
+             p = quantities.spec(need.property)
+             constraints = quantities.context(p,part) if p else conditions(part)
++            if common_phase and not constraints.split:
++                constraints = replace(constraints, split=common_phase)
+             if shared_device and not constraints.device:
+                 constraints = replace(constraints, device=shared_device)
+             if fitting_pair and len(subjects)==1 and not constraints.subject:
+@@ -203,6 +219,9 @@ def bind(request, editions):
+                 heading = _COMMAND.sub('',part).strip(' .?!') or heading
+                 heading = re.sub(r'\s+(?:across|in|for) (?:both|all|the) (?:papers|studies)$',
+                                  '', heading, flags=re.I)
++            if label == 'BLEU score' or (study_fields.timing_decision(request.question)
++                                         and label in ('training time','update time')):
++                heading = part.strip(' .?!')
+             if author:
+                 heading = f'{heading} · {author}'
+             data = quantities.dataset(part) if p else dataset(part)
+@@ -214,8 +233,10 @@ def bind(request, editions):
+                 role="prior" if author else requested_role(part), author=author,
+                 ranges=_ranges(request.question,part,label), settings=tuple(sorted(settings)),
+                 dataset=data, field_clause=part, split=constraints.split,
+-                locator=locator[0] if locator else request.locator if len(items)==1 or request.methods else '',
+-                negative=_negative(part), premises=tuple(literals(part)),
++                locator=locator[0] if locator else request.locator if request.methods or (
++                    len(request.paper_ids)==1 and len(items)==1) else '',
++                negative=_negative(part), premises=tuple(literals(
++                    re.sub(r'\bexample \d+\b', '', part, flags=re.I) if p else part)),
+                 qualifiers=tuple(_CAVEAT.findall(part))))
+     return replace(request, needs=tuple(bound))
+ 
+@@ -266,8 +287,8 @@ def _direct(need, pieces):
+ 
+ _WITHHELD = {
+     'unconfirmed':'This passage leaves the claim unconfirmed. Look for a direct observation in the results.',
+-    'target':'This describes a goal or plan. It does not establish what happened.',
+-    'prior':'This result is attributed to other work. Check the original study.',
++    'target':'The statement does not establish the requested kind of result.',
++    'prior':'The statement does not establish the requested kind of result.',
+     'excluded':'This option was rejected or excluded.',
+     'uncertain':'The statement does not establish the requested kind of result.',
+     'reported':'The statement does not establish the requested kind of result.',
+@@ -281,6 +302,10 @@ def _options(need, statements):
+         if need.author and not attributed(item.text, need.author):
+             continue
+         text = predicate(item.text)
++        # Bibliographic references on a first-person optimizer statement
++        # cannot authorize a measurement elsewhere in the same clause.
++        if cited_method(item.text) and need.property not in ('optimizer', 'learning rate schedule'):
++            continue
+         if pair := ordered_values(item.lead.text):
+             name = need.property.casefold()
+             if name not in pair:
+@@ -308,6 +333,8 @@ def _options(need, statements):
+                 reason = ('Check the order of the properties and values on the page.'
+                           if item.role=='uncertain' and re.search(r'\brespectively\b', text, re.I)
+                           else _WITHHELD[item.role])
++                if item.role=='prior' and explicit_prior(item.lead.text, need.property):
++                    reason = 'This result is attributed to other work. Check the original study.'
+                 withheld = (item.lead, reason)
+             continue
+         if need.locator and need.property.casefold() in text.casefold():
+@@ -335,6 +362,9 @@ def assess(request, passages):
+             rows.append(Reading(need.paper_id,need.property,'gap',
+                                 'Unrecognized request. Please clarify this part of the question.',()))
+             continue
++        if need.property == 'BLEU score':
++            rows.append(study_fields.consistency(need, pieces[need.paper_id]))
++            continue
+         options, withheld, headings = _options(need, pieces[need.paper_id])
+         if request.methods:
+             row = _method_reading(request, need, options)
+@@ -396,8 +426,10 @@ def support(row):
+     return {'gap':'missing', 'related':'partial', 'value':'supported'}[row.status]
+ 
+ 
+-def comparison(fields):
++def comparison(fields, question=''):
+     """Only compare directly stated evaluation conditions across papers."""
++    if study_fields.timing_decision(question) and (timing := study_fields.comparison(fields)):
++        return timing
+     items = [f for f in fields if 'accuracy' in f['label'].casefold()]
+     if len({f['paper'] for f in items}) < 2:
+         return dict(state='none', members=[], differences=[]), None
+diff --git a/source/rag_lab/copilot/propositions.py b/source/rag_lab/copilot/propositions.py
+index 8ff099e..66c18f0 100644
+--- a/source/rag_lab/copilot/propositions.py
++++ b/source/rag_lab/copilot/propositions.py
+@@ -8,6 +8,7 @@ import re
+ 
+ from .reading import Lead, _FIELD, _pieces, _SPLIT
+ from .roles import _LOCATOR
++from .study_fields import OPTIMIZER
+ 
+ _PRIOR = re.compile(
+     r'\b(?:et al\.|(?:prior|previous|earlier|another|other|past|published|related|separate|different) '
+@@ -82,6 +83,27 @@ def requested_role(question):
+     return 'target' if _INTENT.search(question) else 'reported'
+ 
+ 
++# The bracket must follow the optimizer in an explicit first-person use
++# statement. A citation by itself is never sufficient evidence of ownership.
++_CITED_METHOD = re.compile(
++    r'^(?:(?:for|during|in) (?:our |the )?(?:pre[- ]?training|fine[- ]?tuning|training|'
++    r'(?:numerical )?experiments?),? )?we (?:use|used|adopted|employed) (?:the )?'
++    rf'{OPTIMIZER}(?: optimi[sz]er)? \[\d+(?:, *\d+)*\](?=[,.! ]|$)', re.I)
++
++
++def cited_method(text):
++    return bool(_CITED_METHOD.match(text))
++
++
++def explicit_prior(text, label):
++    """A named author must directly govern this property, within one column."""
++    if re.search(r'\S[ \t]{4,}\S', text):
++        return False
++    prefix = (r'[A-Z][a-z-]+ et al\. (?:reported|measured|observed|recorded|obtained) '
++              r'(?:an? |the )?(?:mean |median |test |training )?')
++    return bool(re.match(prefix+re.escape(label)+r'\b', ' '.join(text.split())))
++
++
+ def role(text):
+     if _UNCONFIRMED.search(text):
+         return 'unconfirmed'
+@@ -91,7 +113,14 @@ def role(text):
+         return 'excluded'
+     prior = _PRIOR.search(text) or _AUTHOR.search(text)
+     plan = _INTENT.search(text)
+-    if (prior and plan) or _UNCERTAIN.search(text):
++    matching = text
++    if cited_method(text):
++        if prior or plan:
++            return 'uncertain'
++        matching = _CITED_METHOD.sub('', text, count=1)
++    if prior and (_OWN.match(text) or re.search(r'\b(?:we|our)\b', text, re.I)):
++        return 'uncertain'
++    if (prior and plan) or _UNCERTAIN.search(matching):
+         return 'uncertain'
+     return 'prior' if prior else 'target' if plan else 'reported'
+ 
+@@ -124,6 +153,8 @@ def _bounds(raw):
+         left, right = raw[start:join.start()], raw[join.end():end]
+         if not _PREDICATE.search(right):
+             continue
++        if cited_method(' '.join(left.split())) and re.match(r'(?:[α-ω]\d*|epsilon)\s*=', right, re.I):
++            continue
+         # A target, citation or negation can govern the entire coordination.
+         # Only an explicit new subject or a positive contrast can reset it.
+         governing = role(left)
+diff --git a/source/rag_lab/copilot/quantities.py b/source/rag_lab/copilot/quantities.py
+index 95e5951..267c966 100644
+--- a/source/rag_lab/copilot/quantities.py
++++ b/source/rag_lab/copilot/quantities.py
+@@ -7,6 +7,7 @@ from dataclasses import dataclass, replace
+ import re
+ 
+ from .assertions import conditions, eligible
++from .study_fields import OPTIMIZER as _OPTIMIZER, phase, schedule, scope_matches
+ from .quotations import NEGATION, NUMBERS, REFERENCE, experiments
+ from .reading import Reading, _CAVEAT
+ 
+@@ -24,6 +25,14 @@ PROPERTIES = (
+     Property('temperature sensors', r'temperature sensors?', 'count'),
+     Property('mesh nodes', r'mesh nodes?', 'count'),
+     Property('time steps', r'time[- ]steps?', 'steps'),
++    Property('momentum', r'momentum(?: coefficient)?', 'scalar'),
++    Property('weight decay', r'weight[- ]decay', 'scalar'),
++    Property('activation function', r'(?:activation(?: functions?)?|nonlinearity)', 'activation'),
++    Property('epochs', r'epochs', 'epochs'),
++    Property('training iterations', r'(?:training iterations|iteration count)', 'iterations'),
++    Property('warmup steps', r'warm[- ]?up steps', 'count'),
++    Property('update time', r'update times?', 'update'),
++    Property('learning rate schedule', r'learning[- ]rates?', 'schedule'),
+     Property('optimizer', r'optimi[sz]ers?', 'name'),
+     Property('learning rate', r'learning[- ]rates?', 'rate'),
+     Property('mean absolute error', r'(?:mean absolute errors?|MAE)', 'error'),
+@@ -41,6 +50,13 @@ def terms(text):
+             # Time-step duration and number of steps are different requests.
+             if p.kind == 'steps' and not match[0].endswith(('s','S')):
+                 continue
++            if p.kind == 'activation' and (re.search(r'\b(?:why|where|follows?|relative to)\b',text,re.I)
++                                            or text.casefold().strip(' .?!')=='activation'):
++                continue
++            if p.kind == 'epochs' and re.search(r'\b(?:per|every) $', text[:match.start()], re.I):
++                continue
++            if p.kind in ('schedule','rate') and (p.kind == 'schedule') != schedule(text):
++                continue
+             yield match.start(), p.label
+ 
+ 
+@@ -60,7 +76,6 @@ _SUBJECT = re.compile(
+ _DATASET = re.compile(
+     r'\b(?:on|using|for|in) (?:the )?(?:same )?([\w-]+) '
+     r'(?:(?:test|validation|training|held[- ]out) (?:set|split)|dataset|corpus)\b', re.I)
+-_OPTIMIZER = r'(?:AdamW?|NAdam|RAdam|Adamax|AdaGrad|Adadelta|RMSprop|SGD|L-?BFGS|Lion)'
+ _DURATION = r'(?:ns|[μum]s|s|secs?|seconds?|milliseconds?|minutes?|mins?|hours?|h)'
+ _COUNT = r'(?:[1-9]\d{0,2}(?:,\d{3})+|[1-9]\d*)'
+ _NUMBER = r'(?:\d+(?:\.\d+)?|\.\d+)(?:[Ee][+-]?\d+)?'
+@@ -73,7 +88,7 @@ _ACTION = re.compile(
+     r'(?:we|they) (?:set|chose)|measured|reported|obtained|achieved|recorded|found|reached)\b',re.I)
+ _CAUTION = re.compile(
+     r'\b(?:illustrat\w*|discuss\w*|unnecessary|unrelated|another (?:model|method)|'
+-    r'different (?:model|method)|example|schematic|sketch|diagram|or (?:higher|lower|more|less)|'
++    r'different (?:model|method)|example(?! \d)|schematic|sketch|diagram|or (?:higher|lower|more|less)|'
+     r'an error|incorrect|inaccurate|draft|optional|not required|exceeded)\b',re.I)
+ _SEGMENT = re.compile(r'\b(?:whereas|although|but|versus|rather than|respectively|roughly|about|nearly)\b|;|[±≈≤≥<>]', re.I)
+ 
+@@ -94,8 +109,14 @@ def context(p, text):
+                   if re.search(rf'\b(?:{pattern})\b', text, re.I)}
+         if p.kind != 'batch' and phases & {'test','validation'}:
+             phases.discard('evaluation')
+-        phase = _one(phases)
+-        c = replace(c, split=phase)
++        split = _one(phases)
++        c = replace(c, split=split)
++    if p.kind in ('batch','name','rate','scalar','epochs','iterations','schedule','activation'):
++        specific = phase(text)
++        if specific:
++            c = replace(c, split='?' if c.split in ('test','validation','evaluation','?') else specific)
++        elif p.kind == 'name' and re.search(r'\b(?:during|in|for) (?:[\w-]+ )?training\b',text,re.I):
++            c = replace(c, split='training')
+     if p.kind == 'error':
+         c = replace(c, statistic=conditions(re.sub(p.noun, 'error',text,flags=re.I)).statistic)
+     if p.kind == 'f1':
+@@ -116,7 +137,8 @@ def settings(text, original):
+         r'\b(?:train(?:ing)?|evaluation|testing|test|validation|held[- ]out|macro|micro|weighted|inference)\b',text,re.I)}
+     for subject in _SUBJECT.findall(text):
+         context_terms.update(subject.casefold().split())
+-    return original - context_terms - {dataset(text)}
++    return original - context_terms - {dataset(text), 'fine-tuning', 'pre-training', 'pretraining',
++                                       'finetuning', 'warmup', 'warm-up'}
+ 
+ 
+ def accepts(need, p, text):
+@@ -124,19 +146,29 @@ def accepts(need, p, text):
+     # explanations. Never borrow a matching word from another predicate.
+     actual = context(p,text)
+     wanted = need.conditions
+-    if not wanted.denominator and p.kind in ('duration','error','rate'):
++    if not wanted.denominator and p.kind in ('duration','error','rate','update'):
+         # The quote includes its unit (including a per-item denominator).
+         # A request for a total can never take a per-item observation.
+         if wanted.statistic=='total' and actual.denominator:
+             return False
+         actual = replace(actual, denominator='')
+-    return wanted.accepts(actual)
++    return wanted.accepts(actual) and scope_matches(need, text)
+ 
+ 
+ def _bindings(p, text):
++    if p.kind == 'schedule':
++        return _schedules(text)
++    if p.kind == 'activation':
++        func = r'(?:relu6?|gelu|tanh|sigmoid|silu|swish|softplus|elu)'
++        return (re.findall(rf'\b{p.noun}\b{_ASSIGN}({func})\b', text, re.I)
++                + re.findall(rf'\b(?:use|used|applied) (?:the )?({func}) (?:as (?:the |our )?)?{p.noun}\b', text, re.I))
++    if p.kind in ('epochs','iterations'):
++        noun = r'epochs' if p.kind=='epochs' else r'iterations'
++        return (re.findall(rf'\b(?:trained|train|ran|training lasted|training took)(?: for)? ({_COUNT}) (?:training |warmup )?{noun}\b', text, re.I)
++                + re.findall(rf'\b(?:number of (?:training |warmup )?{noun}|{noun[:-1]} count)\b{_ASSIGN}({_COUNT})(?!\w|[.,]\d)', text, re.I))
+     if p.kind == 'name':
+         return re.findall(rf'\b({_OPTIMIZER})\s+{p.noun}\b|\b{p.noun}\b{_ASSIGN}({_OPTIMIZER})\b|'
+-                          rf'\b(?:used|trained with|optimi[sz]ed (?:using|with)) (?:the )?({_OPTIMIZER})\b',text,re.I)
++                          rf'\b(?:use|used|adopted|employed|trained (?:with|using)|optimi[sz]ed (?:using|with)) (?:the )?({_OPTIMIZER})(?![\w-])',text,re.I)
+     if p.kind in ('count','steps'):
+         before = re.findall(rf'(?<![\w.,+−-])({_COUNT})\s+{p.noun}\b', text,re.I)
+         after = re.findall(rf'\b(?:number of |count of ){p.noun}\b{_ASSIGN}({_COUNT})(?!\w|[.,]\d)',text,re.I)
+@@ -149,7 +181,7 @@ def _bindings(p, text):
+         # Only permit intervening noun phrases. No second predicate,
+         # numerical reference or coordination can cross the binding.
+         bridge = r'(?: (?:on|for|of) (?:the )?(?:(?!(?:and|or|with|was|is|were|are|to|at|by)\b)[a-z][\w-]* ){0,5}[a-z][\w-]*(?= (?:was|is|were|are)\b))?'
+-    value = {'batch':_COUNT, 'f1':_NUMBER+r'(?:\s*%)?',
++    value = {'batch':_COUNT, 'scalar':_NUMBER, 'update':_NUMBER+rf'\s*{_DURATION}\b', 'f1':_NUMBER+r'(?:\s*%)?',
+              'duration':_NUMBER+rf'\s*{_DURATION}\b',
+              'rate':_NUMBER, 'error':_NUMBER+r'(?:\s*(?:%|[A-Za-zμ°]+(?:/[A-Za-z]+)?)(?=[.,;!]|$))?'}[p.kind]
+     values = re.findall(rf'\b{name}\b{bridge}{_ASSIGN}({value})(?!\w|[.,]\d|\s*[-–×±])',text,re.I)
+@@ -158,6 +190,24 @@ def _bindings(p, text):
+     return values
+ 
+ 
++def _schedules(text):
++    # A scalar learning rate is insufficient. Keep the decay law, factor
++    # and interval together in the same assertion.
++    exponential = re.search(
++        r'\b(?:exponential learning[- ]rate decay|'
++        r'learning[- ]rate (?:was |is )?(?:decay(?:s|ed)? exponentially|exponentially decayed))'
++        r' (?:with (?:a )?(?:decay )?factor of|by (?:a factor of )?|of )\s*'
++        rf'({_NUMBER}) every ({_COUNT}) (?:training )?(steps|iterations|epochs)\b', text, re.I)
++    if (exponential and re.search(r'\blearning[- ]rate\b', text, re.I)
++            and 0 < float(exponential[1]) < 1 and len(NUMBERS.findall(text)) == 2):
++        return [' '.join(exponential.groups())]
++    if re.search(r'\bafter (?:the )?warm[- ]?up[,]? (?:the )?learning[- ]rate '
++                 r'(?:decreases|decays|is reduced) (?:in proportion to|as) '
++                 r'the inverse square root of (?:the )?step (?:number|count)\b', text, re.I):
++        return ['inverse square root after warmup']
++    return []
++
++
+ def fitting_context(need, candidate, statements):
+     """Only pair a generic optimizer assignment with the immediately following
+     explicit rate for this model. Reject competing names or other predicates.
+@@ -215,11 +265,14 @@ def read(need, pieces):
+     for lead,text in pieces:
+         if not eligible(need,text,match=lambda t: accepts(need,p,t)):
+             continue
+-        hits=_bindings(p, REFERENCE.sub(' [reference] ',text))
++        clean = REFERENCE.sub(' [reference] ', text)
++        clean = re.sub(r'\b(?:appendix [A-Z](?:\.\d+)+|example \d+)\b', ' [location] ',clean,flags=re.I)
++        hits=_bindings(p, clean)
+         if not hits:
+             continue
+         # Noun phrases alone (a diagram, a named option) do not report use.
+-        if not _ACTION.search(text):
++        if (p.kind != 'schedule' and not _ACTION.search(text)
++                and not (need.locator and re.search(r'\b(?:reports|lists|gives)\b', text, re.I))):
+             if p.kind in ('steps','count') and not re.search(r'\b(?:number|count) of\b',text,re.I):
+                 continue
+             if p.kind=='name' and not re.search(rf'\b{p.noun}\s*(?:was|is|:|=)',text,re.I):
+@@ -227,19 +280,32 @@ def read(need, pieces):
+             if not re.search(r'\b(?:was|is|were|are)\b|[:=]',text,re.I):
+                 continue
+         if p.kind=='name':
+-            hits=[''.join(v) for v in hits]
++            hits=[''.join(v).casefold() for v in hits]
+         hits=list(dict.fromkeys(hits))
+         number=NUMBERS.match(hits[0])
+         ambiguous = len(hits)!=1 or bool(NEGATION.search(text) or _SEGMENT.search(text)
+                     or _CAVEAT.search(text) or _CAUTION.search(text) or need.negative or need.qualifiers or len(experiments(text))>1)
++        if p.kind=='name':
++            # Mentioning a named algorithm in a comparison cannot show adoption.
++            ambiguous |= bool(re.search(r'\b(?:baseline|compared|against|suggested|proposed|'
++                                         r'illustrated|reference|quoted|candidate|possible|candidates)\b',text,re.I))
++            ambiguous |= len(set(re.findall(rf'\b{_OPTIMIZER}\b', text.casefold(), re.I))) != 1
++        if p.kind=='activation':
++            ambiguous |= len(re.findall(r'\b(?:relu6?|gelu|tanh|sigmoid|silu|swish|softplus|elu)\b',text,re.I))!=1
++            ambiguous |= bool(re.search(r'\b(?:baseline|compared|against|candidate|suggested)\b', text,re.I))
+         if p.kind=='f1' and number:
+             ambiguous |= float(number[0]) > (100 if '%' in hits[0] else 1)
+         if need.premises and (not number or len(need.premises)!=1 or
+                 need.premises[0][0]!=number[0] or (need.premises[0][1] and
+                 need.premises[0][1]!=hits[0][number.end():].strip())):
+             ambiguous=True
+-        if p.kind in ('rate','error','batch','duration','f1'):
+-            ambiguous |= len(NUMBERS.findall(REFERENCE.sub(' ',text)))>1
++        if p.kind in ('scalar','activation','epochs','iterations','schedule','update','name','count'):
++            ambiguous |= bool(re.search(r'\b(?:may|possible|should|suggest|candidate|consider|vary|varied)\b'
++                                         r'|\d+\s*(?:%|[-–]\s*\d+)',text,re.I))
++            ambiguous |= bool(re.search(r'\b(?:or|versus|except|alternative|either|possibly|might|until)\b'
++                                         r'|\d\s*(?:to\b|[–±×])',text,re.I))
++        if p.kind in ('rate','error','batch','duration','f1','scalar','epochs','iterations','update'):
++            ambiguous |= len(NUMBERS.findall(clean))>1
+         found.append(((hits[0],context(p,text)),lead,ambiguous))
+     args=need.paper_id,need.property
+     if not found:
+diff --git a/source/rag_lab/copilot/reading.py b/source/rag_lab/copilot/reading.py
+index a3b1b34..1395a42 100644
+--- a/source/rag_lab/copilot/reading.py
++++ b/source/rag_lab/copilot/reading.py
+@@ -110,7 +110,9 @@ def _pieces(passage, *, separate_header=False):
+     # in the quote even if an extracted line ends after "et" or "al.".
+     for boundary in [*SENTENCE.finditer(text, pos), None]:
+         end = boundary.start() if boundary else len(text)
+-        if separate_header and boundary and re.search(r'\bet\s+al\.$', text[pos:end], re.I):
++        if separate_header and boundary and (re.search(r'\bet\s+al\.$', text[pos:end], re.I)
++                                             or (re.search(r'\b(?:eq|fig|sec)\.$', text[pos:end], re.I)
++                                                 and re.match(r'\(?\d', text[boundary.end():]))):
+             continue
+         piece = text[pos:end]
+         value = piece.strip()
+diff --git a/source/rag_lab/copilot/roles.py b/source/rag_lab/copilot/roles.py
+index 2765cdf..c395e3f 100644
+--- a/source/rag_lab/copilot/roles.py
++++ b/source/rag_lab/copilot/roles.py
+@@ -16,7 +16,7 @@ class Roles:
+ 
+ _LOCATOR = re.compile(
+     r'\b(?:(?:caption (?:to|of) )?(?:section|sec\.?|remark|lemma|proposition|equation|eq\.?|'
+-    r'figure|fig\.?|table) \(?\d+(?:\.\d+)*[a-z]?\b\)?|appendix(?: [A-Z0-9]\b)?)', re.I)
++    r'figure|fig\.?|table) \(?\d+(?:\.\d+)*[a-z]?\b\)?|appendix(?: [A-Z0-9](?:\.\d+)*\b)?)', re.I)
+ _NAME = r'[\w][\w+‐‑-]{0,47}'
+ _PAIR = re.compile(rf'\b(?P<verb>compar(?:es?|ing)|contrast|between) (?P<noun>(?:models?|methods?|'
+                    rf'algorithms?|baselines?) )?(?P<a>{_NAME}) (?:and|with|to|versus|vs\.?) (?P<b>{_NAME})\b', re.I)
+diff --git a/source/rag_lab/copilot/study_fields.py b/source/rag_lab/copilot/study_fields.py
+new file mode 100644
+index 0000000..cb33939
+--- /dev/null
++++ b/source/rag_lab/copilot/study_fields.py
+@@ -0,0 +1,205 @@
++"""Conservative binding for edition-specific scientific questions.
++
++Every projection here is for matching only. Citations always come from the
++original statement. No table reconstruction from proximity or reading order.
++"""
++import re
++from decimal import Decimal
++
++from .reading import Reading, _CAVEAT
++from .roles import _LOCATOR
++from .quotations import NEGATION
++from rag_lab.retrieval.scientific_evidence import clauses
++
++
++OPTIMIZER = r'(?:AdamW?|NAdam|RAdam|Adamax|AdaGrad|Adadelta|RMSprop|SGD|L-?BFGS(?:-B)?|Lion)'
++_PHASE = re.compile(r'\b(pre[- ]?train(?:ed|ing)?|fine[- ]?tun(?:e[ds]?|ing)|warm[- ]?up)\b', re.I)
++_TIMES = re.compile(r'\b(training|update) time\b', re.I)
++_RANK = re.compile(r'\b(?:rank|compare|comparabl\w*|faster|slower)\b', re.I)
++_SCHEDULE = re.compile(r'\b(?:decay\w*|schedul\w*|reduc\w*|decreas\w*|depend\w*|warm[- ]?up|anneal\w*)\b', re.I)
++
++
++def phase(text):
++    hits = {('pre-training' if name.startswith('pre') else
++             'fine-tuning' if name.startswith('fine') else 'warmup')
++            for name in _PHASE.findall(text.casefold())}
++    return '?' if len(hits)>1 else next(iter(hits), '')
++
++
++def schedule(text):
++    return bool(_SCHEDULE.search(text) and re.search(r'\blearning[- ]rates?\b', text, re.I)
++                and not re.search(r'\b(?:initial|final|maximum|peak) learning[- ]rate\b', text, re.I))
++
++
++def _without_titles(text, aliases):
++    # A family name may also occur inside a model identifier. Preserve the
++    # entire identifier so it still constrains the field.
++    for alias in aliases:
++        text = re.sub(r'(?<![\w-])'+re.escape(alias)+r"(?:['’]s)?(?![\w-])", ' ', text, flags=re.I)
++    return ' '.join(text.split())
++
++
++def original_fragment(request, part):
++    """Recover a unique verbatim clause if title removal left a hole in it."""
++    text = ' '.join(request.question.split())
++    clean = part.strip(' .?!')
++    if not clean or not request.explicit_matches or clean.casefold() in text.casefold():
++        return part
++    # Map offsets in the title-masked string back to the user's question.
++    chars = list(text)
++    for title in request.explicit_matches:
++        pattern = r"(?<![\w-])"+re.escape(title)+r"(?:['’]s)?(?![\w-])"
++        for match in re.finditer(pattern,text,re.I):
++            chars[match.start():match.end()] = ' ' * len(match[0])
++    spans = list(re.finditer(r'\s+'.join(map(re.escape,clean.split())), ''.join(chars), re.I))
++    if len(spans)==1:
++        start,end = spans[0].span()
++        return text[start:end]
++    return part
++
++
++def timing_decision(question):
++    return (set(_TIMES.findall(question.casefold())) == {'training', 'update'}
++            and bool(_RANK.search(question))
++            and not re.search(r'\btraining time (?:per|for each) (?:update|batch|minibatch)\b', question,re.I))
++
++
++def scoped_clauses(request):
++    """Distribute only explicit two-owner timings or parallel training phases."""
++    default = clauses(request)
++    aliases = request.explicit_matches
++    if len(request.paper_ids) == len(aliases) == 1 and re.search(
++            r'\b'+re.escape(aliases[0])+r'-\w', request.question, re.I):
++        return {request.paper_ids[0]: _without_titles(request.question, aliases)}
++    if len(request.paper_ids) != 2 or len(aliases) != 2:
++        return default
++    text = ' '.join(request.question.split())
++    if re.search(r'\b(?:no|not|never|except|without|unless|only|neither|if|excluding)\b|[<>≤≥±]', text, re.I):
++        return default
++    joint = _without_titles(text, aliases)
++    if re.search(r'\bdid and each use\b', joint, re.I) and re.search(
++            r'\b(?:momentum|batch size|optimizer|weight decay)\b', joint, re.I):
++        return dict.fromkeys(request.paper_ids,re.sub(r'\bdid and each use\b','did each use',joint,flags=re.I))
++    if timing_decision(text):
++        # Leave the cross-paper decision to the comparison, once per answer.
++        split = re.split(r'[.?] +(?=(?:can|could|does|do|which|are|is)\b)', text, flags=re.I)
++        if len(split) != 2 or not _RANK.search(split[1]) or _TIMES.search(split[1]):
++            return default
++        text = split[0]
++    # A qualification following the two locations can be a shared question.
++    portions = re.split(r'(?<=[.?]) +(?=(?:give|does|which|can)\b)', text, maxsplit=1, flags=re.I)
++    halves = re.split(r',? +and +', portions[0], flags=re.I)
++    if len(halves) != 2:
++        return default
++    local = {}
++    for half in halves:
++        found = [p for p, name in zip(request.paper_ids, aliases, strict=True)
++                 if re.search(r'(?<![\w-])'+re.escape(name)+r'(?![\w-])', half, re.I)]
++        if len(found) != 1 or found[0] in local:
++            return default
++        local[found[0]] = _without_titles(half, aliases)
++    if (all(_LOCATOR.search(t) for t in halves)
++            or (re.match(r'how long\b',halves[0],re.I) and re.search(r'\brun\b',halves[1],re.I))
++            or all(re.search(r'\b(?:pre[- ]?)?training batch\b',t,re.I) for t in halves)):
++        return {paper:'. '.join([part.rstrip('.'), *portions[1:]]) for paper,part in local.items()}
++    if len(portions)>1:
++        return default
++    if all(_TIMES.search(t) for t in local.values()):
++        return local
++    first, second = local.values()
++    if (re.search(r'\boptimizer\b', first, re.I)
++            and re.match(r'which (?:is listed|does use|was used|is used)\b', second, re.I)
++            and not re.search(r'\b(?:time|accuracy|loss|rate|size|model|batch|score|optimizer)\b',second,re.I)):
++        local[list(local)[1]] = 'optimizer '+second
++        return local
++    if (re.search(r'\boptimizer\b', first, re.I)
++            and re.fullmatch(r'in (?:pre[- ]?training|fine[- ]?tuning|training)[.?!]?', second, re.I)):
++        local[list(local)[1]] = 'optimizer '+second
++        return local
++    return default
++
++
++def scope_matches(need, text):
++    """Require explicit evidence of a requested order, group or named example."""
++    clause = need.clause
++    for model in re.findall(r'\b[A-Z][\w]*-(?:[A-Z]|\d+)(?:-\d+)*\b', clause):
++        if not re.search(r'(?<![\w-])'+re.escape(model)+r'(?![\w-])', text, re.I):
++            return False
++    if re.search(r'\bclassification\b', clause, re.I) and not re.search(r'\bclassification\b', text, re.I):
++        return False
++    example = re.search(r'\bexample (\d+)\b', clause, re.I)
++    if example and re.findall(r'\bexample (\d+)\b', text, re.I) != [example[1]]:
++        return False
++    if re.search(r'\b(?:all|every|throughout)\b',clause,re.I):
++        group = re.search(r'\b(?:all|every|throughout) (?:the )?(?:their |our )?'
++                          r'(?:demonstration )?(models?|networks?|examples?|experiments?)\b', clause, re.I)
++        if not group or not re.search(r'\b(?:all|every|throughout) (?:the |our )?(?:demonstration )?'
++                                      +re.escape(group[1])+r'\b', text, re.I):
++            return False
++    if need.property == 'optimizer':
++        if re.search(r'\b(?:first|second|last)\b',clause,re.I):
++            if not re.search(r'\bfirst\b', clause, re.I):
++                return False
++            if not re.search(rf'\b(?:first (?:used|applied) (?:the )?{OPTIMIZER}|'
++                             rf'{OPTIMIZER}(?: optimi[sz]er)? (?:was (?:used |applied )?)?first|'
++                             rf'first optimi[sz]er was {OPTIMIZER})\b', text, re.I):
++                return False
++        # A named task after "for" can be missed by adjacency-only settings.
++        named = re.search(r'\bfor (?:the )?([A-Z][\w-]+)\b', clause)
++        if named and not re.search(r'\b(?:for|on|in) (?:the )?'+re.escape(named[1])+r'\b', text, re.I):
++            return False
++    if need.property == 'learning rate schedule':
++        if re.search(r'\bafter (?:the )?warm[- ]?up\b', clause, re.I) and not re.search(
++                r'\bafter (?:the )?warm[- ]?up\b', text, re.I):
++            return False
++        if re.search(r'\b(?:reduc|decay)\w*', clause, re.I) and not re.search(
++                r'\b(?:reduc|decay)\w*', text, re.I):
++            return False
++    return True
++
++
++def comparison(fields):
++    times = [f for f in fields if f['label'].casefold() in ('training time','update time')]
++    if len({f['paper'] for f in times}) < 2 or len({f['label'].casefold() for f in times}) != 2:
++        return None
++    return (dict(state='different', members=[f['id'] for f in times], differences=['time basis']),
++            'Training time and time per update have different bases. '
++            'A total training speed ranking requires comparable workloads and update counts.')
++
++
++# Two explicit locations, translation direction and model variant must bind
++# to each score independently. Never turn missing alignment into agreement.
++_DIRECTION = re.compile(r'\b([a-z]+) to ([a-z]+) BLEU\b', re.I)
++_VARIANT = re.compile(r'\b([\w-]+) model\b', re.I)
++_SCORE = re.compile(r'\bBLEU score (?:was|is|of|=) (\d+(?:\.\d+)?)(?=\.(?:$| )|$)', re.I)
++
++
++def consistency(need, statements):
++    places = tuple(m.casefold() for m in _LOCATOR.findall(need.clause))
++    direction = _DIRECTION.findall(need.clause.casefold())
++    variant = _VARIANT.findall(need.clause.casefold())
++    args = (need.paper_id, need.property)
++    if (len(places)!=2 or len(set(places))!=2 or len(direction)!=1 or len(variant)!=1
++            or need.negative or need.qualifiers or need.premises or need.role!='reported'):
++        return Reading(*args, 'gap', 'No matching statement in the selected evidence.', ())
++    groups = {place: {} for place in places}
++    for item in statements:
++        text = item.text.casefold()
++        locations = _LOCATOR.findall(text)
++        if (item.role != 'reported' or item.heading or len(locations)!=1 or locations[0] not in groups
++                or NEGATION.search(text) or _CAVEAT.search(text)
++                or _DIRECTION.findall(text)!=direction or _VARIANT.findall(text)!=variant
++                or re.search(r'\b(?:but|or|and|whereas|unlike|baseline|approximately|about)\b|[;±≈<>]',text)
++                or re.search(r'\S[ \t]{5,}\S|[†‡*]',item.lead.text)):
++            continue
++        scores = _SCORE.findall(text)
++        if len(scores)==1 and Decimal(scores[0])<=100:
++            groups[locations[0]].setdefault(Decimal(scores[0]), item.lead)
++    left, right = groups.values()
++    if len(left)==len(right)==1 and left.keys()!=right.keys():
++        return Reading(*args, 'check', 'Different values or units. Compare the settings.',
++                       (next(iter(left.values())), next(iter(right.values()))))
++    leads = tuple(lead for group in groups.values() for lead in group.values())
++    if leads:
++        return Reading(*args, 'check', 'Check the assignment, qualifier or requested value.', leads[:2])
++    return Reading(*args, 'gap', 'No matching statement in the selected evidence.', ())
+diff --git a/source/rag_lab/evaluation/personal_contract.py b/source/rag_lab/evaluation/personal_contract.py
+index 7a8eea0..60ccc89 100644
+--- a/source/rag_lab/evaluation/personal_contract.py
++++ b/source/rag_lab/evaluation/personal_contract.py
+@@ -174,6 +174,7 @@ def field_contract(field, question, passages):
+             # A section heading and the text it governs can be shown as
+             # one continuous highlight but are not one selectable sentence.
+             body = re.sub(r'\bet\s+al\.', 'et al', lead['text'], flags=re.I)
++            body = re.sub(r'\b(eq|fig|sec)\.(?=\s+\(?\d)', r'\1', body, flags=re.I)
+             standalone = (boundary and lead['text'].endswith(('.','!'))
+                           and not re.search(r'[.!?]\s+', body))
+             if lead['standalone'] is not standalone:
+diff --git a/source/rag_lab/evaluation/science_workspace.py b/source/rag_lab/evaluation/science_workspace.py
+index 15d2936..b565e2d 100644
+--- a/source/rag_lab/evaluation/science_workspace.py
++++ b/source/rag_lab/evaluation/science_workspace.py
+@@ -190,6 +190,14 @@ def _protocol_reference(field):
+ 
+ def _comparison(report, expected, reasons):
+     d = report['comparison_decision']
++    if list(reasons)==['time basis']:
++        times = [f for f in report['fields'] if f['label'].casefold() in {'training time','update time'}]
++        return (expected=='different' and len(times)==2 and times[0]['paper']!=times[1]['paper']
++                and {f['label'].casefold() for f in times}=={'training time','update time'}
++                and all(f['label'].casefold() in report['question'].casefold() for f in times)
++                and d==dict(state='different',members=[f['id'] for f in times],differences=['time basis'])
++                and report['comparison']=='Training time and time per update have different bases. '
++                    'A total training speed ranking requires comparable workloads and update counts.')
+     members = [f for f in report['fields'] if 'accuracy' in f['label'].casefold()]
+     if len({f['paper'] for f in members})<2:
+         members = []
+diff --git a/source/tests/test_study_fields.py b/source/tests/test_study_fields.py
+new file mode 100644
+index 0000000..bb9bbbc
+--- /dev/null
++++ b/source/tests/test_study_fields.py
+@@ -0,0 +1,247 @@
++"""Synthetic minimal pairs. No study files, PDF runtime or provider required."""
++from types import SimpleNamespace
++
++import pytest
++
++from rag_lab.copilot.assistant import describe
++from rag_lab.copilot.facts import assess
++from rag_lab.copilot.science_search import Collection, PaperRegistry
++from rag_lab.copilot.search import Passage
++from rag_lab.evaluation.personal_contract import field_contract
++
++
++def reader(question, *pages, titles=('Juniper',)):
++    # Use the real request builder and presentation path with known page offsets.
++    from dataclasses import make_dataclass
++    Book = make_dataclass('Book', ('id', 'edition', 'title'))
++    books = [Book(t.lower(), (str(i)+t)*8, t) for i,t in enumerate(titles)]
++    c = Collection.__new__(Collection)
++    c.entries = {e.id:e for e in books}
++    c.editions = {e.id:e.edition for e in books}
++    c.registry = PaperRegistry([dict(short_id=e.id,file=e.id+'.pdf',aliases=[e.title]) for e in books])
++    req = c.prepare(question)
++    assert not req.unresolved_scope
++    passages = []
++    for index,text in enumerate(pages):
++        book = books[index%len(books)]
++        passages.append(Passage(f'{book.id}:{index}', book.id, book.title, book.edition,
++                                1+index//len(books), 17, 17+len(text), text, (True,True)))
++    rows = assess(req, passages)
++    trace = dict(backend='bm25',policy='bm25',routing='',action='',stop='',context_sha256='',
++                 context_wordpieces=0,lookups=[])
++    result = SimpleNamespace(passages=passages,request=req,trace=trace,notice=None)
++    report = describe(result,rows,books,'local')
++    assert report['fields']
++    for field in report['fields']:
++        assert field_contract(field, question, report['passages']), field
++        for lead in field['leads']:
++            p = passages[lead['ref']-1]
++            assert p.paper_id==field['paper'] and p.edition==field['requirement']['edition']
++            assert p.text[lead['start']-p.start:lead['end']-p.start]==lead['text']
++    return report
++
++
++def fields(question, *pages):
++    return reader(question,*pages)['fields']
++
++
++OPT = 'Which optimizer did the authors use?'
++CITED = 'We used the RMSprop optimizer [18] with β1 = 0.8, β2 = 0.92 and ε = 10−7.'
++SCHEDULE = 'Which optimizer and learning rate decay schedule did the authors use?'
++PAIR = 'Which optimizer and batch size were used for fine-tuning?'
++BLEU = 'What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model?'
++TABLE = 'Table 7 reports that the small model English to Italian BLEU score was 28.4.'
++PROSE = 'Section 5.2 reports that the small model English to Italian BLEU score was 29.7.'
++
++
++@pytest.mark.parametrize('text', [CITED, 'We trained using AdamW.', 'We used SGD [8, 12] to train the models.'])
++def test_local_assignment_preserves_complete_citation(text):
++    field, = fields(OPT,text)
++    assert field['support']=='supported'
++    assert [l['text'] for l in field['leads']]==[text]
++
++
++@pytest.mark.parametrize('text', [
++    'Kite et al. used the Adam optimizer [12].', 'The Adam optimizer [7] was discussed.',
++    'Prior work reported that we used the SGD optimizer [3].',
++    'We might use the Adam optimizer [4].', 'We did not use the Adam optimizer [4].',
++    'We used the Adam optimizer [2] for the baseline.',
++    'We used the Adam optimizer [2] or SGD.', 'We used Adam [5] as a reference.',
++    'We used the SGD optimizer [4]        Chen et al. measured runtime.',
++    'We used the Adam optimizer [4]. This result was withdrawn.',
++    'We used Adam [2]. We used RMSprop [8].',
++    'Hypotheses. We used the Adam optimizer [2].',
++    'We used the SGD optimizer [2] to test whether the claim was true.',
++    'We plan to use the Adam optimizer.', 'We used Adam [8] according to their study.',
++])
++def test_citation_exceptions_do_not_change_ownership(text):
++    field, = fields(OPT,text)
++    assert field['state']!='value' and not field['evidence_sets']
++    assert all(l['role'] not in ('prior','target','reported') for l in field['leads'])
++    assert 'other work' not in field['reason'] and 'goal or plan' not in field['reason']
++
++
++def test_citation_cannot_license_a_different_quantity():
++    field, = fields('What was the batch size?', 'We used the Adam optimizer [3] with a batch size of 16.')
++    assert field['state']!='value'
++
++
++def test_both_assignments_have_their_own_proof():
++    text = 'We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations.'
++    a,b = fields(SCHEDULE,text)
++    assert [a['label'],b['label']]==['optimizer','learning rate schedule']
++    assert all(f['state']=='value' and f['leads'][0]['text']==text for f in (a,b))
++    a,b = fields(SCHEDULE,'We used the Lion optimizer [11] with a learning rate of 0.6.')
++    assert a['state']=='value' and b['state']!='value'
++
++
++@pytest.mark.parametrize('tail', ['of 0.7.', 'of 1.2 every 20 steps.', 'of 0.7 every 20 examples.',
++                                'of 0.7 every 20 steps or every 40 steps.', 'of 0.7 every 20 to 50 steps.'])
++def test_unbound_schedule_is_incomplete(tail):
++    a,b = fields(SCHEDULE,'We used an exponential learning rate decay '+tail)
++    assert a['state']!='value' and b['state']!='value'
++
++
++def test_distinguish_training_phases_and_preserve_scope_for_each_field():
++    text = 'For fine-tuning we used SGD with a batch size of 72.'
++    other = 'For pre-training we used Adam with a batch size of 64.'
++    for pages in [(other,text),(text,other)]:
++        a,b = fields(PAIR,*pages)
++        assert all(f['state']=='value' and f['leads'][0]['text']==text and
++                   'fine-tuning' in f['heading'] for f in (a,b))
++    assert all(f['state']!='value' for f in fields(PAIR,other))
++
++
++def test_different_training_questions_on_two_editions():
++    question = 'What optimizer was used in Juniper training and in Rowan pre-training?'
++    report = reader(question,'We used Adam during training.', 'We used SGD during training.',
++                    titles=('Juniper','Rowan'))
++    a,b = report['fields']
++    assert a['state']=='value' and b['state']!='value'
++    assert b['heading']=='pre-training optimizer' and b['paper']=='rowan'
++
++
++@pytest.mark.parametrize('example,valid', [('A.4', True),('A.5', False), ('A.4.1',False)])
++def test_appendix_location(example,valid):
++    f, = fields('What batch size was used for pre-training in Appendix A.4?',
++                f'Appendix {example} reports a pre-training batch size of 84 sequences.')
++    assert f['requirement']['locator']=='Appendix A.4'
++    assert (f['state']=='value') is valid
++
++
++def test_equation_abbreviation_and_schedule():
++    question = 'How does the learning rate depend on step number after warmup in Eq. 8?'
++    text = 'In Eq. 8 after warmup, the learning rate decays as the inverse square root of the step number.'
++    f, = fields(question,text)
++    assert f['label']=='learning rate schedule' and f['state']=='value'
++    assert f['requirement']['locator']=='Eq. 8' and f['requirement']['premises']==()
++    for bad in [text.replace('8','9'),text.replace('after','during'),'The learning rate in Eq. 8 was 0.02.']:
++        f, = fields(question,bad)
++        assert f['state']!='value'
++
++
++def test_combined_metric_requires_both_locations_in_the_same_paper():
++    f, = fields(BLEU,PROSE,TABLE)
++    assert f['support']=='conflicting' and not f['evidence_sets']
++    assert [l['text'] for l in f['leads']]==[TABLE,PROSE]
++    assert all(place in f['heading'] for place in ('Table 7','Section 5.2','small model'))
++    result = reader(BLEU,TABLE,PROSE,titles=('Juniper','Rowan'))
++    assert len(result['fields'])==2
++    assert all(f['support'] not in ('conflicting','supported') for f in result['fields'])
++
++
++@pytest.mark.parametrize('other', [PROSE.replace('Italian','Irish'),PROSE.replace('small','large'),
++                                    PROSE.replace('5.2','5.3'),PROSE.replace('29.7','28.40'),
++                                    'Prior work reports '+PROSE,PROSE.replace('was','was not')])
++def test_no_conflict_or_agreement_from_unmatched_context(other):
++    f, = fields(BLEU,TABLE,other)
++    assert f['support'] not in ('supported','conflicting')
++
++
++def test_timing_decision_retains_owner_unit_and_location():
++    question = ('Give the mean training time from Rowan Table 3 and the update time from Juniper Figure 2. '
++                'Can these times rank total training speed?')
++    result = reader(question,'Figure 2 reports that update time was 15 ms per minibatch.',
++                    'Table 3 reports that mean training time was 32 s.',titles=('Juniper','Rowan'))
++    assert {f['paper']:(f['label'],f['requirement']['locator']) for f in result['fields']} == {
++        'rowan':('training time','Table 3'),'juniper':('update time','Figure 2')}
++    assert result['comparison_decision']['differences']==['time basis']
++    assert 'update counts' in result['comparison']
++
++
++@pytest.mark.parametrize('q,good,bad', [
++    ('What was the weight decay?', 'Weight decay was 0.002.', 'Weight decay was discussed at epoch 33.'),
++    ('What was the momentum?', 'We used momentum of 0.82.', 'Momentum was 0.82 or 0.9.'),
++    ('What was the activation function?', 'We used tanh as the activation function.', 'We discussed tanh.'),
++    ('How many epochs did training take?', 'We trained for 28 epochs.', 'We trained for 20 to 28 epochs.'),
++    ('How many training iterations were used?', 'We trained for 65 iterations.', 'We evaluated 65 batches.'),
++    ('What was the update time?', 'Update time was 9 ms per minibatch.', 'Training time was 9 ms.'),
++    ('How many warmup steps were used?', 'We used 20 warmup steps.', 'We used 20 time steps.'),
++    ('Which optimizer was used to train all models?', 'We used Adam [8] to train all models.',
++     'We used Adam [8] to train one model.'),
++    ('Which optimizer was used first for Delta?', 'For Delta we first used the Adam optimizer.',
++     'For Delta we used the Adam optimizer.'),
++])
++def test_minimal_pairs(q,good,bad):
++    f, = fields(q,good)
++    assert f['support']=='supported'
++    f, = fields(q,bad)
++    assert f['state']!='value'
++
++
++def test_explicit_prior_owner_survives_while_unrelated_citation_is_neutral():
++    q = 'Which optimizer was used?'
++    f, = fields(q, 'Zed et al. reported the optimizer was SGD.')
++    assert f['state']=='related' and f['leads'][0]['role']=='prior'
++    f, = fields(q, 'Zed et al. reported another experiment. We used the Adam optimizer [4].')
++    assert f['state']=='value' and f['leads'][0]['role']=='reported'
++
++
++def test_training_stage_and_location_do_not_leak_from_other_paper():
++    question = ('Which optimizer is used for Juniper pre-training and which is listed '
++                'for Rowan-B training in Table 9 of Rowan?')
++    report = reader(question,'We used SGD for pre-training.', 'We used the Lion optimizer for Rowan-A training in Table 9.',
++                    titles=('Juniper','Rowan'))
++    a,b = report['fields']
++    assert a['state']=='value' and a['requirement']['locator']==''
++    assert b['label']=='optimizer' and 'Rowan-B' in b['requirement']['clause']
++    assert b['state']!='value' and b['requirement']['locator']=='Table 9'
++
++
++def test_shared_predicate_has_no_phantom_request():
++    q = 'What momentum did Juniper and Rowan each use for training?'
++    result = reader(q, 'We used momentum of 0.84 for training.', 'We used momentum of 0.74 for training.',
++                    titles=('Juniper','Rowan'))
++    assert [(f['paper'],f['label'],f['state']) for f in result['fields']]==[
++        ('juniper','momentum','value'),('rowan','momentum','value')]
++
++
++def test_no_tentative_context_or_incidental_values():
++    f, = fields('Why did the authors choose tanh as the nonlinearity?', 'The activation function was tanh.')
++    assert f['requirement']['unparsed'] and f['state']=='gap'
++    f, = fields('What was the weight decay?', 'The weight decay was 0.003. This value was withdrawn.')
++    assert f['state']!='value'
++
++
++def test_numbered_example_is_a_constraint():
++    q = 'What learning rate does Table 5 list for example 6?'
++    f, = fields(q,'Table 5 lists a learning rate of 0.3 for example 6.')
++    assert f['state']=='value' and f['requirement']['premises']==()
++    f, = fields(q,'Table 5 lists a learning rate of 0.3 for example 8.')
++    assert f['state']!='value'
++
++
++def test_preserve_named_qualifier_when_canonical_label_is_absent():
++    question = ('Give the French score in Juniper Table 6 and the test F1 in Rowan Table 8. '
++                'Does the higher number mean better performance?')
++    result = reader(question,'Table 6 shows scores.','Table 8 shows results.',titles=('Juniper','Rowan'))
++    fields = result['fields']
++    assert len(fields)==4
++    assert [f['requirement']['locator'] for f in fields]==['Table 6','','Table 8','']
++    assert all(f['state']!='value' for f in fields)
++
++
++def test_technical_word_colliding_with_paper_title_remains_visible():
++    question = 'How many Gaussian integration points were used for a prism?'
++    f, = reader(question,'We used thirty points.',titles=('Integration',))['fields']
++    assert f['state']=='gap' and 'integration' in f['requirement']['clause']

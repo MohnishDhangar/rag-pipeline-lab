@@ -1,0 +1,40 @@
+{
+  "full": {
+    "added": {
+      "pass": 55
+    },
+    "after": {
+      "error": 139,
+      "failure": 286,
+      "pass": 601,
+      "skipped": 1
+    },
+    "before": {
+      "error": 139,
+      "failure": 286,
+      "pass": 546,
+      "skipped": 1
+    },
+    "changed": {}
+  },
+  "packages": {
+    "httpx": "0.29.0",
+    "langchain-core": "1.9.4",
+    "pydantic": "2.14.4",
+    "pytest": "9.2.0",
+    "starlette": "1.10.0",
+    "tokenizers": "0.23.3",
+    "uvicorn": "0.57.0"
+  },
+  "python": "3.12.14",
+  "synthetic_existing": {
+    "added": {},
+    "after": {
+      "pass": 305
+    },
+    "before": {
+      "pass": 305
+    },
+    "changed": {}
+  }
+}

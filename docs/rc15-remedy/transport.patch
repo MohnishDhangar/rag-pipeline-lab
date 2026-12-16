@@ -1,0 +1,16 @@
+diff --git a/evaluation/study/second.py b/evaluation/study/second.py
+index b5081f5..eb61df1 100644
+--- a/evaluation/study/second.py
++++ b/evaluation/study/second.py
+@@ -35,7 +35,10 @@ def payload(x):
+ def call(url,p=None):
+     c=http.client.HTTPConnection('127.0.0.1',11434,timeout=110)
+     try:
+-        c.request('GET' if p is None else 'POST','/api/'+url,None if p is None else dump(p),{'Content-Type':'application/json'})
++        # HTTPConnection treats a str body as Latin-1. Preserve the hashed JSON.
++        body = None if p is None else dump(p).encode('utf-8')
++        c.request('GET' if p is None else 'POST', '/api/'+url, body,
++                  {'Content-Type': 'application/json; charset=utf-8'})
+         res=c.getresponse();data=json.loads(res.read())
+         if res.status!=200:raise ValueError(res.status,data)
+         return data

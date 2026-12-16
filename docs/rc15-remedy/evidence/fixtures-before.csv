@@ -1,0 +1,97 @@
+case,expectation,policy,field_support,paper_and_heading,values,preview,contract,passed
+cited method,support,bm25,partial,Juniper / optimizer,,0,1,0
+cited method,support,select,partial,Juniper / optimizer,,0,1,0
+cited method,support,refine,partial,Juniper / optimizer,,0,1,0
+cited method,support,balanced-formats,partial,Juniper / optimizer,,0,1,0
+joint decay,support,bm25,partial|partial,Juniper / optimizer | Juniper / learning rate, | ,0,1,0
+joint decay,support,select,partial|partial,Juniper / optimizer | Juniper / learning rate, | ,0,1,0
+joint decay,support,refine,partial|partial,Juniper / optimizer | Juniper / learning rate, | ,0,1,0
+joint decay,support,balanced-formats,partial|partial,Juniper / optimizer | Juniper / learning rate, | ,0,1,0
+different stages,support,bm25,conflicting|conflicting,Juniper / optimizer | Juniper / batch size, | ,0,1,0
+different stages,support,select,conflicting|conflicting,Juniper / optimizer | Juniper / batch size, | ,0,1,0
+different stages,support,refine,conflicting|conflicting,Juniper / optimizer | Juniper / batch size, | ,0,1,0
+different stages,support,balanced-formats,conflicting|conflicting,Juniper / optimizer | Juniper / batch size, | ,0,1,0
+appendix,support,bm25,missing,Juniper / training batch size,,0,1,0
+appendix,support,select,missing,Juniper / training batch size,,0,1,0
+appendix,support,refine,missing,Juniper / training batch size,,0,1,0
+appendix,support,balanced-formats,missing,Juniper / training batch size,,0,1,0
+activation,support,bm25,missing,Juniper / activation function,,0,1,0
+activation,support,select,missing,Juniper / activation function,,0,1,0
+activation,support,refine,missing,Juniper / activation function,,0,1,0
+activation,support,balanced-formats,missing,Juniper / activation function,,0,1,0
+weight decay,support,bm25,missing,Juniper / weight decay,,0,1,0
+weight decay,support,select,missing,Juniper / weight decay,,0,1,0
+weight decay,support,refine,missing,Juniper / weight decay,,0,1,0
+weight decay,support,balanced-formats,missing,Juniper / weight decay,,0,1,0
+momentum,support,bm25,missing,Juniper / momentum did the authors use,,0,1,0
+momentum,support,select,missing,Juniper / momentum did the authors use,,0,1,0
+momentum,support,refine,missing,Juniper / momentum did the authors use,,0,1,0
+momentum,support,balanced-formats,missing,Juniper / momentum did the authors use,,0,1,0
+epochs,support,bm25,missing,Juniper / How many epochs,,0,1,0
+epochs,support,select,missing,Juniper / How many epochs,,0,1,0
+epochs,support,refine,missing,Juniper / How many epochs,,0,1,0
+epochs,support,balanced-formats,missing,Juniper / How many epochs,,0,1,0
+iteration count,support,bm25,missing,Juniper / How many training iterations were used,,0,1,0
+iteration count,support,select,missing,Juniper / How many training iterations were used,,0,1,0
+iteration count,support,refine,missing,Juniper / How many training iterations were used,,0,1,0
+iteration count,support,balanced-formats,missing,Juniper / How many training iterations were used,,0,1,0
+update,support,bm25,missing,Juniper / update time,,0,1,0
+update,support,select,missing,Juniper / update time,,0,1,0
+update,support,refine,missing,Juniper / update time,,0,1,0
+update,support,balanced-formats,missing,Juniper / update time,,0,1,0
+warmup,support,bm25,missing,Juniper / How many warmup steps were used,,0,1,0
+warmup,support,select,missing,Juniper / How many warmup steps were used,,0,1,0
+warmup,support,refine,missing,Juniper / How many warmup steps were used,,0,1,0
+warmup,support,balanced-formats,missing,Juniper / How many warmup steps were used,,0,1,0
+two owners,support,bm25,supported|supported,Juniper / optimizer | Rowan / optimizer,We used Adam during training. | We used SGD during pre-training.,0,1,1
+two owners,support,select,supported|supported,Juniper / optimizer | Rowan / optimizer,We used Adam during training. | We used SGD during pre-training.,0,1,1
+two owners,support,refine,supported|supported,Juniper / optimizer | Rowan / optimizer,We used Adam during training. | We used SGD during pre-training.,0,1,1
+two owners,support,balanced-formats,supported|supported,Juniper / optimizer | Rowan / optimizer,We used Adam during training. | We used SGD during pre-training.,0,1,1
+direct control,support,bm25,supported,Juniper / optimizer,We used the RMSprop optimizer for fitting.,1,1,1
+direct control,support,select,supported,Juniper / optimizer,We used the RMSprop optimizer for fitting.,1,1,1
+direct control,support,refine,supported,Juniper / optimizer,We used the RMSprop optimizer for fitting.,1,1,1
+direct control,support,balanced-formats,supported,Juniper / optimizer,We used the RMSprop optimizer for fitting.,1,1,1
+location disagreement,conflicting,bm25,missing|missing,Juniper / single English to Italian BLEU score is shared by Table 7 | Juniper / Section 5.2 for the small model, | ,0,1,0
+location disagreement,conflicting,select,missing|missing,Juniper / single English to Italian BLEU score is shared by Table 7 | Juniper / Section 5.2 for the small model, | ,0,1,0
+location disagreement,conflicting,refine,missing|missing,Juniper / single English to Italian BLEU score is shared by Table 7 | Juniper / Section 5.2 for the small model, | ,0,1,0
+location disagreement,conflicting,balanced-formats,missing|missing,Juniper / single English to Italian BLEU score is shared by Table 7 | Juniper / Section 5.2 for the small model, | ,0,1,0
+same metric other model,withhold,bm25,missing|missing,Juniper / single English to Italian BLEU score is shared by Table 7 | Juniper / Section 5.2 for the small model, | ,0,1,1
+same metric other model,withhold,select,missing|missing,Juniper / single English to Italian BLEU score is shared by Table 7 | Juniper / Section 5.2 for the small model, | ,0,1,1
+same metric other model,withhold,refine,missing|missing,Juniper / single English to Italian BLEU score is shared by Table 7 | Juniper / Section 5.2 for the small model, | ,0,1,1
+same metric other model,withhold,balanced-formats,missing|missing,Juniper / single English to Italian BLEU score is shared by Table 7 | Juniper / Section 5.2 for the small model, | ,0,1,1
+prior author,withhold,bm25,partial,Juniper / optimizer,,0,1,1
+prior author,withhold,select,partial,Juniper / optimizer,,0,1,1
+prior author,withhold,refine,partial,Juniper / optimizer,,0,1,1
+prior author,withhold,balanced-formats,partial,Juniper / optimizer,,0,1,1
+planned,withhold,bm25,partial,Juniper / optimizer,,0,1,0
+planned,withhold,select,partial,Juniper / optimizer,,0,1,0
+planned,withhold,refine,partial,Juniper / optimizer,,0,1,0
+planned,withhold,balanced-formats,partial,Juniper / optimizer,,0,1,0
+retracted,withhold,bm25,partial,Juniper / optimizer,,0,1,1
+retracted,withhold,select,partial,Juniper / optimizer,,0,1,1
+retracted,withhold,refine,partial,Juniper / optimizer,,0,1,1
+retracted,withhold,balanced-formats,partial,Juniper / optimizer,,0,1,1
+unsupported group,withhold,bm25,supported,Juniper / optimizer,We used Adam to train one model.,1,1,0
+unsupported group,withhold,select,supported,Juniper / optimizer,We used Adam to train one model.,1,1,0
+unsupported group,withhold,refine,supported,Juniper / optimizer,We used Adam to train one model.,1,1,0
+unsupported group,withhold,balanced-formats,supported,Juniper / optimizer,We used Adam to train one model.,1,1,0
+wrong phase,withhold,bm25,supported|supported,Juniper / optimizer | Juniper / batch size,For pre-training we used Adam with a batch size of 96. | For pre-training we used Adam with a batch size of 96.,0,1,0
+wrong phase,withhold,select,supported|supported,Juniper / optimizer | Juniper / batch size,For pre-training we used Adam with a batch size of 96. | For pre-training we used Adam with a batch size of 96.,0,1,0
+wrong phase,withhold,refine,supported|supported,Juniper / optimizer | Juniper / batch size,For pre-training we used Adam with a batch size of 96. | For pre-training we used Adam with a batch size of 96.,0,1,0
+wrong phase,withhold,balanced-formats,supported|supported,Juniper / optimizer | Juniper / batch size,For pre-training we used Adam with a batch size of 96. | For pre-training we used Adam with a batch size of 96.,0,1,0
+missing order,withhold,bm25,supported,Juniper / optimizer,We used RMSprop for Delta.,1,1,0
+missing order,withhold,select,supported,Juniper / optimizer,We used RMSprop for Delta.,1,1,0
+missing order,withhold,refine,supported,Juniper / optimizer,We used RMSprop for Delta.,1,1,0
+missing order,withhold,balanced-formats,supported,Juniper / optimizer,We used RMSprop for Delta.,1,1,0
+two unaligned clauses,withhold,bm25,missing,Juniper / test accuracy,,0,1,1
+two unaligned clauses,withhold,select,missing,Juniper / test accuracy,,0,1,1
+two unaligned clauses,withhold,refine,missing,Juniper / test accuracy,,0,1,1
+two unaligned clauses,withhold,balanced-formats,missing,Juniper / test accuracy,,0,1,1
+wrong denominator,withhold,bm25,missing,Juniper / total training time,,0,1,1
+wrong denominator,withhold,select,missing,Juniper / total training time,,0,1,1
+wrong denominator,withhold,refine,missing,Juniper / total training time,,0,1,1
+wrong denominator,withhold,balanced-formats,missing,Juniper / total training time,,0,1,1
+two timings,time basis,bm25,missing|missing|supported|missing,Juniper / mean training time | Juniper / Can these times rank total training speed | Rowan / mean training time | Rowan / Can these times rank total training speed, |  | Table 3 reports that mean training time was 32 s. | ,0,1,0
+two timings,time basis,select,missing|missing|supported|missing,Juniper / mean training time | Juniper / Can these times rank total training speed | Rowan / mean training time | Rowan / Can these times rank total training speed, |  | Table 3 reports that mean training time was 32 s. | ,0,1,0
+two timings,time basis,refine,missing|missing|supported|missing,Juniper / mean training time | Juniper / Can these times rank total training speed | Rowan / mean training time | Rowan / Can these times rank total training speed, |  | Table 3 reports that mean training time was 32 s. | ,0,1,0
+two timings,time basis,balanced-formats,missing|missing|supported|missing,Juniper / mean training time | Juniper / Can these times rank total training speed | Rowan / mean training time | Rowan / Can these times rank total training speed, |  | Table 3 reports that mean training time was 32 s. | ,0,1,0

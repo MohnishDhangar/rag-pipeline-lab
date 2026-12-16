@@ -1,0 +1,12 @@
+Matched baseline.json
+Matched parser-before.json
+Matched fixtures-before.csv
+...........................................................              [100%]
+59 passed in 1.15s
+Matched parser-after.json
+Matched question-diff.csv
+Matched fixtures-after.csv
+
+The installed wheel also matched fixtures-after.csv, parser-after.json and question-diff.csv.
+The untouched handoff passed verify_handoff.py and 496 internal checksums.
+The optional private page reconstruction has no original pages in this package.

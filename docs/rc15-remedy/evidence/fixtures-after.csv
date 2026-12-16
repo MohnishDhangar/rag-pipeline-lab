@@ -1,0 +1,97 @@
+case,expectation,policy,field_support,paper_and_heading,values,preview,contract,passed
+cited method,support,bm25,supported,Juniper / optimizer,We used the RMSprop optimizer [14] with default settings.,1,1,1
+cited method,support,select,supported,Juniper / optimizer,We used the RMSprop optimizer [14] with default settings.,1,1,1
+cited method,support,refine,supported,Juniper / optimizer,We used the RMSprop optimizer [14] with default settings.,1,1,1
+cited method,support,balanced-formats,supported,Juniper / optimizer,We used the RMSprop optimizer [14] with default settings.,1,1,1
+joint decay,support,bm25,supported|supported,Juniper / optimizer | Juniper / learning rate schedule,We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations. | We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations.,0,1,1
+joint decay,support,select,supported|supported,Juniper / optimizer | Juniper / learning rate schedule,We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations. | We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations.,0,1,1
+joint decay,support,refine,supported|supported,Juniper / optimizer | Juniper / learning rate schedule,We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations. | We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations.,0,1,1
+joint decay,support,balanced-formats,supported|supported,Juniper / optimizer | Juniper / learning rate schedule,We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations. | We used the Lion optimizer [11] with an exponential learning rate decay of 0.6 every 80 iterations.,0,1,1
+different stages,support,bm25,supported|supported,Juniper / fine-tuning optimizer | Juniper / fine-tuning batch size,For fine-tuning we used SGD with a batch size of 72. | For fine-tuning we used SGD with a batch size of 72.,0,1,1
+different stages,support,select,supported|supported,Juniper / fine-tuning optimizer | Juniper / fine-tuning batch size,For fine-tuning we used SGD with a batch size of 72. | For fine-tuning we used SGD with a batch size of 72.,0,1,1
+different stages,support,refine,supported|supported,Juniper / fine-tuning optimizer | Juniper / fine-tuning batch size,For fine-tuning we used SGD with a batch size of 72. | For fine-tuning we used SGD with a batch size of 72.,0,1,1
+different stages,support,balanced-formats,supported|supported,Juniper / fine-tuning optimizer | Juniper / fine-tuning batch size,For fine-tuning we used SGD with a batch size of 72. | For fine-tuning we used SGD with a batch size of 72.,0,1,1
+appendix,support,bm25,supported,Juniper / pre-training batch size,Appendix A.4 reports a pre-training batch size of 84 sequences.,1,1,1
+appendix,support,select,supported,Juniper / pre-training batch size,Appendix A.4 reports a pre-training batch size of 84 sequences.,1,1,1
+appendix,support,refine,supported,Juniper / pre-training batch size,Appendix A.4 reports a pre-training batch size of 84 sequences.,1,1,1
+appendix,support,balanced-formats,supported,Juniper / pre-training batch size,Appendix A.4 reports a pre-training batch size of 84 sequences.,1,1,1
+activation,support,bm25,supported,Juniper / activation function,We used tanh as the activation function.,1,1,1
+activation,support,select,supported,Juniper / activation function,We used tanh as the activation function.,1,1,1
+activation,support,refine,supported,Juniper / activation function,We used tanh as the activation function.,1,1,1
+activation,support,balanced-formats,supported,Juniper / activation function,We used tanh as the activation function.,1,1,1
+weight decay,support,bm25,supported,Juniper / weight decay,Weight decay was 0.002.,1,1,1
+weight decay,support,select,supported,Juniper / weight decay,Weight decay was 0.002.,1,1,1
+weight decay,support,refine,supported,Juniper / weight decay,Weight decay was 0.002.,1,1,1
+weight decay,support,balanced-formats,supported,Juniper / weight decay,Weight decay was 0.002.,1,1,1
+momentum,support,bm25,supported,Juniper / momentum,We used momentum of 0.82.,1,1,1
+momentum,support,select,supported,Juniper / momentum,We used momentum of 0.82.,1,1,1
+momentum,support,refine,supported,Juniper / momentum,We used momentum of 0.82.,1,1,1
+momentum,support,balanced-formats,supported,Juniper / momentum,We used momentum of 0.82.,1,1,1
+epochs,support,bm25,supported,Juniper / epochs,We trained for 28 epochs.,1,1,1
+epochs,support,select,supported,Juniper / epochs,We trained for 28 epochs.,1,1,1
+epochs,support,refine,supported,Juniper / epochs,We trained for 28 epochs.,1,1,1
+epochs,support,balanced-formats,supported,Juniper / epochs,We trained for 28 epochs.,1,1,1
+iteration count,support,bm25,supported,Juniper / training iterations,We trained for 65 iterations.,1,1,1
+iteration count,support,select,supported,Juniper / training iterations,We trained for 65 iterations.,1,1,1
+iteration count,support,refine,supported,Juniper / training iterations,We trained for 65 iterations.,1,1,1
+iteration count,support,balanced-formats,supported,Juniper / training iterations,We trained for 65 iterations.,1,1,1
+update,support,bm25,supported,Juniper / update time,The update time was 9 ms per minibatch.,1,1,1
+update,support,select,supported,Juniper / update time,The update time was 9 ms per minibatch.,1,1,1
+update,support,refine,supported,Juniper / update time,The update time was 9 ms per minibatch.,1,1,1
+update,support,balanced-formats,supported,Juniper / update time,The update time was 9 ms per minibatch.,1,1,1
+warmup,support,bm25,supported,Juniper / warmup steps,We used 20 warmup steps.,1,1,1
+warmup,support,select,supported,Juniper / warmup steps,We used 20 warmup steps.,1,1,1
+warmup,support,refine,supported,Juniper / warmup steps,We used 20 warmup steps.,1,1,1
+warmup,support,balanced-formats,supported,Juniper / warmup steps,We used 20 warmup steps.,1,1,1
+two owners,support,bm25,supported|supported,Juniper / training optimizer | Rowan / pre-training optimizer,We used Adam during training. | We used SGD during pre-training.,0,1,1
+two owners,support,select,supported|supported,Juniper / training optimizer | Rowan / pre-training optimizer,We used Adam during training. | We used SGD during pre-training.,0,1,1
+two owners,support,refine,supported|supported,Juniper / training optimizer | Rowan / pre-training optimizer,We used Adam during training. | We used SGD during pre-training.,0,1,1
+two owners,support,balanced-formats,supported|supported,Juniper / training optimizer | Rowan / pre-training optimizer,We used Adam during training. | We used SGD during pre-training.,0,1,1
+direct control,support,bm25,supported,Juniper / optimizer,We used the RMSprop optimizer for fitting.,1,1,1
+direct control,support,select,supported,Juniper / optimizer,We used the RMSprop optimizer for fitting.,1,1,1
+direct control,support,refine,supported,Juniper / optimizer,We used the RMSprop optimizer for fitting.,1,1,1
+direct control,support,balanced-formats,supported,Juniper / optimizer,We used the RMSprop optimizer for fitting.,1,1,1
+location disagreement,conflicting,bm25,conflicting,Juniper / What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model,,0,1,1
+location disagreement,conflicting,select,conflicting,Juniper / What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model,,0,1,1
+location disagreement,conflicting,refine,conflicting,Juniper / What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model,,0,1,1
+location disagreement,conflicting,balanced-formats,conflicting,Juniper / What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model,,0,1,1
+same metric other model,withhold,bm25,ambiguous,Juniper / What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model,,0,1,1
+same metric other model,withhold,select,ambiguous,Juniper / What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model,,0,1,1
+same metric other model,withhold,refine,ambiguous,Juniper / What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model,,0,1,1
+same metric other model,withhold,balanced-formats,ambiguous,Juniper / What single English to Italian BLEU score is shared by Table 7 and Section 5.2 for the small model,,0,1,1
+prior author,withhold,bm25,partial,Juniper / optimizer,,0,1,1
+prior author,withhold,select,partial,Juniper / optimizer,,0,1,1
+prior author,withhold,refine,partial,Juniper / optimizer,,0,1,1
+prior author,withhold,balanced-formats,partial,Juniper / optimizer,,0,1,1
+planned,withhold,bm25,partial,Juniper / optimizer,,0,1,1
+planned,withhold,select,partial,Juniper / optimizer,,0,1,1
+planned,withhold,refine,partial,Juniper / optimizer,,0,1,1
+planned,withhold,balanced-formats,partial,Juniper / optimizer,,0,1,1
+retracted,withhold,bm25,ambiguous,Juniper / optimizer,,0,1,1
+retracted,withhold,select,ambiguous,Juniper / optimizer,,0,1,1
+retracted,withhold,refine,ambiguous,Juniper / optimizer,,0,1,1
+retracted,withhold,balanced-formats,ambiguous,Juniper / optimizer,,0,1,1
+unsupported group,withhold,bm25,missing,Juniper / optimizer,,0,1,1
+unsupported group,withhold,select,missing,Juniper / optimizer,,0,1,1
+unsupported group,withhold,refine,missing,Juniper / optimizer,,0,1,1
+unsupported group,withhold,balanced-formats,missing,Juniper / optimizer,,0,1,1
+wrong phase,withhold,bm25,missing|missing,Juniper / fine-tuning optimizer | Juniper / fine-tuning batch size, | ,0,1,1
+wrong phase,withhold,select,missing|missing,Juniper / fine-tuning optimizer | Juniper / fine-tuning batch size, | ,0,1,1
+wrong phase,withhold,refine,missing|missing,Juniper / fine-tuning optimizer | Juniper / fine-tuning batch size, | ,0,1,1
+wrong phase,withhold,balanced-formats,missing|missing,Juniper / fine-tuning optimizer | Juniper / fine-tuning batch size, | ,0,1,1
+missing order,withhold,bm25,missing,Juniper / optimizer,,0,1,1
+missing order,withhold,select,missing,Juniper / optimizer,,0,1,1
+missing order,withhold,refine,missing,Juniper / optimizer,,0,1,1
+missing order,withhold,balanced-formats,missing,Juniper / optimizer,,0,1,1
+two unaligned clauses,withhold,bm25,missing,Juniper / test accuracy,,0,1,1
+two unaligned clauses,withhold,select,missing,Juniper / test accuracy,,0,1,1
+two unaligned clauses,withhold,refine,missing,Juniper / test accuracy,,0,1,1
+two unaligned clauses,withhold,balanced-formats,missing,Juniper / test accuracy,,0,1,1
+wrong denominator,withhold,bm25,missing,Juniper / total training time,,0,1,1
+wrong denominator,withhold,select,missing,Juniper / total training time,,0,1,1
+wrong denominator,withhold,refine,missing,Juniper / total training time,,0,1,1
+wrong denominator,withhold,balanced-formats,missing,Juniper / total training time,,0,1,1
+two timings,time basis,bm25,supported|supported,Rowan / Give the mean training time from Table 3 | Juniper / the update time from Figure 2,Table 3 reports that mean training time was 32 s. | Figure 2 reports that update time was 15 ms per minibatch.,0,1,1
+two timings,time basis,select,supported|supported,Rowan / Give the mean training time from Table 3 | Juniper / the update time from Figure 2,Table 3 reports that mean training time was 32 s. | Figure 2 reports that update time was 15 ms per minibatch.,0,1,1
+two timings,time basis,refine,supported|supported,Rowan / Give the mean training time from Table 3 | Juniper / the update time from Figure 2,Table 3 reports that mean training time was 32 s. | Figure 2 reports that update time was 15 ms per minibatch.,0,1,1
+two timings,time basis,balanced-formats,supported|supported,Rowan / Give the mean training time from Table 3 | Juniper / the update time from Figure 2,Table 3 reports that mean training time was 32 s. | Figure 2 reports that update time was 15 ms per minibatch.,0,1,1
