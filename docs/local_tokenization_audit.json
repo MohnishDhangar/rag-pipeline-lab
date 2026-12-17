@@ -1,0 +1,6 @@
+{
+  "chunks": 1584,
+  "max_input_tokens": 509,
+  "context_limit": 512,
+  "passages_requiring_full_text_splitting": 0
+}

@@ -1,0 +1,13 @@
+{
+  "schema": "frozen-evaluation-v1",
+  "count": 12,
+  "unique_ids": 12,
+  "source_registry_count": 16,
+  "paper_disjoint": true,
+  "single_document": 10,
+  "cross_document": 2,
+  "canonical_sha256": "7d1146a7d1e23e90cde66bbbc883f364b548d48304d3596ab46cf19bf0cc8539",
+  "review_declaration": true,
+  "status": "structurally_disjoint_review_self_declared",
+  "caveat": "This automated check does NOT prove independent authorship, actual source correctness, or lack of semantic overlap. Verify and freeze the questions BEFORE looking at new model outputs."
+}

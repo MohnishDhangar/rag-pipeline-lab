@@ -1,0 +1,499 @@
+{
+  "metadata": {
+    "description": "Prospective scientific RAG robustness evaluation; 30 provisionally drafted questions, NOT independently validated ground truth.",
+    "papers": [
+      {
+        "short_id": "dist_pinn_dd",
+        "title": "Distributed physics-informed neural networks via domain decomposition for fast flow reconstruction",
+        "file": "Distributed_physics-informed_neural_networks_via_domain_decomposition_for_fast_flow_reconstruction.pdf"
+      },
+      {
+        "short_id": "gns",
+        "title": "Learning to Simulate Complex Physics with Graph Networks",
+        "file": null
+      },
+      {
+        "short_id": "meshgraphnets",
+        "title": "Learning Mesh-Based Simulation with Graph Networks",
+        "file": "LEARNING_MESH-BASED_SIMULATION_WITH_GRAPH_NETWORKS.pdf"
+      },
+      {
+        "short_id": "ntk_pinn",
+        "title": "When and Why PINNs Fail to Train: A Neural Tangent Kernel Perspective",
+        "file": null
+      },
+      {
+        "short_id": "orig_pinn",
+        "title": "Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations",
+        "file": null
+      },
+      {
+        "short_id": "pignn_accel",
+        "title": "Towards Accelerating Physics Informed Graph Neural Network for Fluid Simulation",
+        "file": "3681756_3697879.pdf"
+      },
+      {
+        "short_id": "pignn_al",
+        "title": "Active Learning with Physics-Informed Graph Neural Networks on Unstructured Meshes",
+        "file": "Active_Learning_with_Physics-Informed_Graph_Neural.pdf"
+      },
+      {
+        "short_id": "pignn_fd",
+        "title": "Combining Physics-Informed Graph Neural Network and Finite Difference for Solving Forward and Inverse Spatiotemporal PDEs",
+        "file": "COMBINING_PHYSICS-INFORMED_GRAPH_NEURAL.pdf"
+      },
+      {
+        "short_id": "pinn_gnn_pue",
+        "title": "PINN-GNN Hybrid Neural Networks for Precise PUE Prediction in Data Centers",
+        "file": null
+      },
+      {
+        "short_id": "sk_pinn",
+        "title": "SK-PINN: Accelerated physics-informed deep learning by smoothing kernel gradients",
+        "file": "SK-PINN__Accelerated_physics-informed_deep_learning_by_smoothing_kernel_gradients.pdf"
+      },
+      {
+        "short_id": "xpinn",
+        "title": "Extended Physics-Informed Neural Networks (XPINNs): A Generalized Space-Time Domain Decomposition Based Deep Learning Framework for Nonlinear Partial Differential Equations",
+        "file": "CiCP_v28i5_2002-2041.pdf"
+      }
+    ],
+    "evaluation_protocol": "heldout-scientific-rag-v1",
+    "human_reference_reviewed": false,
+    "authoring_notes": "Assistant-drafted reference answers; human reviewers MUST validate against the exact 11 indexed PDFs and edit/freeze before a single model run. Existing 63 development questions and three repeated pilots informed topic selection; structural novelty is not evidence of independence.",
+    "construction_method": "scenario transfer, comparative reasoning, numerical sanity tests, explicit uncertainty boundaries",
+    "candidate_status": "UNREVIEWED_PROVISIONAL",
+    "negative_tests_separate": "robustness_unsupported_challenges.json"
+  },
+  "questions": [
+    {
+      "id": "hr_h01",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "ntk_pinn"
+      ],
+      "question": "For the NTK-guided PINN weighting rule, suppose a particular training step has Tr(K)=240, Tr(K_uu)=24 and Tr(K_rr)=216. Calculate the two loss weights and explain which loss component receives the larger multiplier and why.",
+      "ground_truth": "Using lambda_b=Tr(K)/Tr(K_uu) and lambda_r=Tr(K)/Tr(K_rr), the respective weights are 10 and approximately 1.111. The boundary/data component receives the larger multiplier, counteracting unequal training convergence. The numerical trace values are hypothetical, not measurements reported in the paper.",
+      "robustness_dimension": "numerical_application",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h02",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "ntk_pinn"
+      ],
+      "question": "A PINN exhibits low overall training loss but still misses a high-frequency feature in its solution. Based on the NTK paper, why can a small aggregate loss be misleading, and what aspect of kernel-driven training should be examined before claiming accurate convergence?",
+      "ground_truth": "Different error modes and loss components can converge at different rates determined by the NTK eigenspectrum. Fast decay of dominant modes or of one loss component can mask slow convergence of others; examine component-wise errors, kernel eigenvalues, and prediction error rather than assuming low aggregate loss implies accurate recovery of all scales.",
+      "robustness_dimension": "mechanism_boundary",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h03",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "xpinn"
+      ],
+      "question": "Two XPINN subnetworks each achieve a tiny interior PDE residual, yet their predictions disagree sharply along their shared subdomain boundary. Is this sufficient evidence that the combined XPINN solution is correct? Identify what must also be checked.",
+      "ground_truth": "No. Small per-subdomain PDE residual does not ensure a globally compatible solution. The interface constraints must be checked, including continuity of the predicted solution and the residual/interface conditions specified in XPINN; boundary and initial conditions must also be satisfied.",
+      "robustness_dimension": "failure_diagnosis",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h04",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "xpinn"
+      ],
+      "question": "A transport problem changes abruptly around a particular time but remains smooth across most of the spatial domain. Under the original XPINN formulation, what decomposition choice would better exploit this structure, and what condition prevents independent subdomain networks from giving mutually incompatible predictions?",
+      "ground_truth": "XPINN permits subdomain decomposition in time as well as space; a temporal split around the difficult interval can allocate separate subnetworks and tailored capacity. Interface coupling and consistency losses tie the independently trained space-time subnetworks together. A temporal split alone does not guarantee accuracy or speedup.",
+      "robustness_dimension": "counterfactual_design",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h05",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "gns"
+      ],
+      "question": "GNS is trained using single-step targets from systems with relatively few particles, then evaluated on much larger systems over long trajectories. Which properties of its graph-based formulation make this transfer plausible, and why does it not prove arbitrary out-of-distribution generalization?",
+      "ground_truth": "Particle nodes, learned local edge interactions and shared message-passing operations can be applied to graphs with different node counts; autoregressive rollout extends one-step predictions to long horizons. Demonstrated transfer in studied environments is not proof that the simulator handles arbitrary forces, materials, geometries or distributions without error accumulation.",
+      "robustness_dimension": "ood_generalization",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h06",
+      "question_type": "single_document",
+      "difficulty": "medium",
+      "source_documents": [
+        "gns"
+      ],
+      "question": "Suppose a GNS particle system contains forces acting beyond the graph connectivity radius. Explain the information bottleneck this creates and distinguish changing the radius from adding additional processor message-passing steps.",
+      "ground_truth": "A radius graph omits direct edges for distant interactions. Increasing the radius introduces more local neighbors directly but also more computational edges; additional message-passing steps propagate information across multi-hop paths but cannot guarantee representation of unseen long-range interactions. The choice affects computation and rollout quality and must be evaluated in context.",
+      "robustness_dimension": "counterfactual_design",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h07",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "orig_pinn"
+      ],
+      "question": "In a Raissi-style inverse PINN, a network minimizes the governing PDE residual but observational data are too sparse to distinguish two possible coefficients. Can a very small physics residual by itself prove that the recovered coefficient is unique?",
+      "ground_truth": "No. Satisfying the PDE does not by itself resolve parameter identifiability when multiple coefficients or solutions fit the available data and constraints. Inverse PINNs combine PDE constraints with observations and boundary/initial information; uniqueness requires sufficient information and cannot be inferred just from a small residual.",
+      "robustness_dimension": "epistemic_boundary",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h08",
+      "question_type": "single_document",
+      "difficulty": "medium",
+      "source_documents": [
+        "orig_pinn"
+      ],
+      "question": "When a PINN is used to infer unknown Navier–Stokes coefficients from noisy velocity samples, what competing demands must its data-fit and physics-residual terms balance, and what would a physically plausible but data-inconsistent prediction indicate?",
+      "ground_truth": "The data term connects the learned field and parameters to measured observations, while physics residuals encourage consistency with Navier–Stokes equations. Under noise, overfitting data and over-enforcing an inaccurate or insufficiently constrained physics model are competing risks. A PDE-consistent yet data-inconsistent result does not validate the inverse estimate.",
+      "robustness_dimension": "failure_diagnosis",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h09",
+      "question_type": "single_document",
+      "difficulty": "medium",
+      "source_documents": [
+        "pinn_gnn_pue"
+      ],
+      "question": "In the PDPG PUE calculation, consider hypothetical predictions of 150 kW total data-center power and 100 kW IT-device power. What PUE should the fixed physical aggregation return, and why should a different output from the same device-power predictions raise a consistency concern?",
+      "ground_truth": "PUE equals predicted total power divided by predicted IT-device power, so PUE=150/100=1.5. PDPG uses a fixed physical aggregation, so a different result from those same device-power values would violate that mapping. The example values are hypothetical, not a published test case.",
+      "robustness_dimension": "numerical_application",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h10",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "pinn_gnn_pue"
+      ],
+      "question": "Using the PDPG ablation values in Table 5 of the PINN-GNN PUE paper, calculate how many times larger the MSE becomes when the thermal-loss term is removed versus the full model (2.56 versus 0.81, both in units of 10^-3). Does this alone establish that the thermal constraint is always more important in every data center?",
+      "ground_truth": "The ablated-to-full MSE ratio is 2.56/0.81≈3.16, an increase of about 216%. This is evidence for that tested experimental configuration only; it does not establish a universal ranking of constraint importance for other data centers, distributions, or hyperparameters.",
+      "robustness_dimension": "table_numeracy",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h11",
+      "question_type": "single_document",
+      "difficulty": "medium",
+      "source_documents": [
+        "sk_pinn"
+      ],
+      "question": "If the number of collocation points grows dramatically, why might SK-PINN become relatively more computationally attractive than AD-PINN, and does the paper assert that replacing AD with smoothing-kernel derivatives improves the theoretical rate of error convergence?",
+      "ground_truth": "Smoothing-kernel discretization can lower the cost of evaluating spatial derivatives relative to automatic differentiation as collocation points increase. The reported NTK analysis finds comparable error-convergence rates for SK-PINN and AD-PINN rather than a fundamentally faster theoretical convergence rate, while practical computing time improves.",
+      "robustness_dimension": "mechanism_boundary",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h12",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "sk_pinn"
+      ],
+      "question": "A user applies SK-PINN near a boundary where smoothing-kernel supports are truncated and observes biased derivative estimates. Which general numerical issue is this highlighting, and why should one inspect kernel-gradient correction rather than claim a true PDE discontinuity?",
+      "ground_truth": "An incomplete or asymmetric smoothing neighborhood near a boundary can bias discretized gradient estimates. Smoothing-kernel consistency and correction schemes seek to recover derivative accuracy; a numerical derivative error should not automatically be interpreted as a physical discontinuity in the underlying PDE solution.",
+      "robustness_dimension": "failure_diagnosis",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h13",
+      "question_type": "single_document",
+      "difficulty": "medium",
+      "source_documents": [
+        "pignn_al"
+      ],
+      "question": "In the active-learning PIGNN paper, an unlabeled mesh region exhibits a large physics-loss score but has no oracle label. Why might that region be selected next, and what important distinction separates a physics-residual acquisition signal from a guaranteed ground-truth prediction error?",
+      "ground_truth": "A high residual points to regions where the present surrogate poorly satisfies the known governing physics, making an oracle query potentially informative. Physics inconsistency is a proxy for informativeness, not an independently measured prediction-error label or a guarantee that the selected point maximizes error reduction.",
+      "robustness_dimension": "counterfactual_design",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h14",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "pignn_al"
+      ],
+      "question": "If a single preliminary active-learning experiment with PIGNN on an unstructured triangular mesh favors physics-loss sampling over random sampling, which claims are warranted and which claims about universal sample efficiency would overstate the result?",
+      "ground_truth": "One may report the observed comparison for the evaluated Poisson-like mesh setting and the defined supervised/unsupervised scenarios, noting the size and uncertainty of the experiments. It does not establish statistically universal superiority, optimal oracle queries, or sample efficiency for every PDE and mesh without broader independent trials.",
+      "robustness_dimension": "evidence_calibration",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h15",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "pignn_fd"
+      ],
+      "question": "In the finite-difference PIGNN, suppose a node has several one-ring neighbors but their displacement vectors are nearly collinear. Why might the local least-squares estimate of a two-dimensional gradient become unstable, even though the graph has multiple edges?",
+      "ground_truth": "A local least-squares stencil needs linearly independent spatial displacement directions to identify independent derivative components. Nearly collinear neighbor offsets create an ill-conditioned or rank-deficient design matrix; the number of edges alone does not guarantee a stable 2-D gradient estimate.",
+      "robustness_dimension": "numerical_failure_diagnosis",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h16",
+      "question_type": "single_document",
+      "difficulty": "medium",
+      "source_documents": [
+        "pignn_fd"
+      ],
+      "question": "A finite-difference PIGNN trained on a coarse mesh is evaluated on a refined mesh with different neighbor spacings. Which computations must adapt to the new geometry, and why is a reported ability to generalize across resolutions not proof of mesh-independent zero error?",
+      "ground_truth": "Graph connectivity, geometric node/edge features and local finite-difference/least-squares stencils must reflect the new mesh spacings and neighborhoods. The paper reports resolution transfer, but discretization, approximation and learned-model errors remain; mesh-independence of perfect accuracy is not established.",
+      "robustness_dimension": "ood_generalization",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h17",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "meshgraphnets"
+      ],
+      "question": "A cloth surface folds so that two vertices are far apart along its triangular mesh but nearly touching in 3-D world coordinates. Which MeshGraphNets interaction representation is needed to communicate their proximity, and why are ordinary mesh-neighbor edges insufficient?",
+      "ground_truth": "Mesh edges encode intrinsic adjacency on the simulated discretization; world-space proximity/contact interactions require additional world-space connectivity for geometrically close but nonadjacent parts. Mesh adjacency alone cannot directly express a newly formed contact between distant parts of a folded surface.",
+      "robustness_dimension": "mechanism_disambiguation",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h18",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "meshgraphnets"
+      ],
+      "question": "MeshGraphNets can roll forward using a learned simulation model while changing mesh resolution. What is actually learned in this adaptive-mesh workflow, and why would it be inaccurate to claim that this removes every numerical-discretization trade-off?",
+      "ground_truth": "The model learns mesh-based dynamics and a mechanism used to guide/adapt the mesh discretization during simulation, allowing resolution changes without running the original full solver at every step. The adaptive mesh still trades resolution and compute against approximation accuracy and does not eliminate discretization or model error.",
+      "robustness_dimension": "epistemic_boundary",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h19",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "pignn_accel"
+      ],
+      "question": "A multi-processor PIGNN variant reduces training epochs by 35% but increases time per epoch by 25%. Compute the total-time ratio relative to baseline assuming all other costs are unchanged, and explain why reporting the epoch reduction alone could mislead.",
+      "ground_truth": "Using hypothetical factors, time ratio = 0.65×1.25=0.8125: about 18.75% lower total epoch processing time. Epoch reduction alone does not measure wall-clock speed, memory overhead, optimizer stability or achieved error. These percentages are a synthetic stress scenario, not the paper's measured performance.",
+      "robustness_dimension": "metric_disambiguation",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h20",
+      "question_type": "single_document",
+      "difficulty": "medium",
+      "source_documents": [
+        "pignn_accel"
+      ],
+      "question": "Why might combining additional graph processors with mixed-precision training improve throughput but fail to deliver a proportional wall-clock speedup for the accelerated PIGNN, especially under an 8 GB GPU-memory limit?",
+      "ground_truth": "Additional processors may improve learned simulation capacity or the number of training epochs while increasing per-step computation and activation storage. Mixed precision can cut some memory and arithmetic costs but may require stability safeguards and still incur overhead. Total speed depends on memory bottlenecks, kernel efficiency, steps, and accuracy, so speedups cannot be inferred by multiplying isolated factors.",
+      "robustness_dimension": "mechanism_boundary",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h21",
+      "question_type": "single_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "dist_pinn_dd"
+      ],
+      "question": "In the distributed PINN flow-reconstruction setting, two workers predict the same velocity field and pressure gradients but their pressure fields differ by a spatially constant offset. What is physically unidentifiable from the local momentum equations, and what must the distributed method enforce for a unique globally consistent pressure field?",
+      "ground_truth": "For incompressible flow, pressure often enters the momentum equations through its gradient, so adding a constant to pressure does not change the local gradient. Independent workers may adopt inconsistent gauges. The distributed scheme needs a common reference/anchor and coherent coupling of those gauges to yield a unique global pressure representation.",
+      "robustness_dimension": "scientific_edge_case",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h22",
+      "question_type": "single_document",
+      "difficulty": "medium",
+      "source_documents": [
+        "dist_pinn_dd"
+      ],
+      "question": "If CUDA graph capture and JIT compilation reduce the Python overhead for high-order PINN residual evaluation, why might doubling the number of distributed workers still fail to halve wall-clock training time?",
+      "ground_truth": "Removing Python dispatch overhead helps GPU execution, but strong scaling also depends on communication, parameter synchronization, interface coupling, unequal subdomain costs, launch/memory overhead and finite work per worker. Hardware acceleration cannot remove all distributed bottlenecks or guarantee linear speedup.",
+      "robustness_dimension": "hardware_scaling",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h23",
+      "question_type": "cross_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "gns",
+        "meshgraphnets"
+      ],
+      "question": "For an elastic cloth folding onto itself, compare how GNS and MeshGraphNets construct physical interactions, and identify what extra structural information a mesh-based model can exploit that a particle-only neighbor graph may miss.",
+      "ground_truth": "GNS typically learns interactions from a particle graph built from spatial proximity and particle features, while MeshGraphNets uses mesh adjacency for intrinsic material connectivity and may augment it with world-space proximity edges for contact. The mesh provides material/topological neighbor relations that need not coincide with instantaneous spatial neighbors.",
+      "robustness_dimension": "cross_architecture",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h24",
+      "question_type": "cross_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "ntk_pinn",
+        "sk_pinn"
+      ],
+      "question": "A researcher claims that SK-PINN is faster than conventional PINNs because it fixes the same NTK eigenvalue imbalance targeted by the Wang–Yu–Perdikaris weighting rule. Using both papers, assess whether this causal explanation is justified.",
+      "ground_truth": "The original NTK study diagnoses unequal convergence rates of boundary and PDE-residual loss components and proposes spectrum/trace-informed reweighting. SK-PINN primarily reduces the computational cost of derivative evaluation using smoothing-kernel approximations; its NTK discussion reports similar convergence rate to AD-PINN. Faster runtime should not be conflated with proof of fixing the original NTK imbalance.",
+      "robustness_dimension": "cross_mechanism",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h25",
+      "question_type": "cross_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "xpinn",
+        "dist_pinn_dd"
+      ],
+      "question": "Both XPINN and the distributed flow-reconstruction PINN connect subdomain networks. Why could enforcing solution continuity at an interface still be insufficient to prevent inconsistent pressure baselines in the distributed incompressible-flow case?",
+      "ground_truth": "XPINN couples subdomain field predictions and PDE/interface conditions to obtain compatible solutions. In incompressible flow, pressure has gauge freedom: distinct constant offsets can preserve identical pressure gradients. The distributed reconstruction additionally uses an anchored pressure reference and directed coupling to resolve the gauge across workers; generic interface penalties are not automatically equivalent to this normalization.",
+      "robustness_dimension": "cross_interface",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h26",
+      "question_type": "cross_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "pignn_al",
+        "pignn_fd"
+      ],
+      "question": "A lab has unstructured-mesh dynamics, very limited oracle labels, and a known PDE. Contrast what would be gained from the active-learning PIGNN approach versus the finite-difference PIGNN approach, and identify which addresses labeling budget directly.",
+      "ground_truth": "The active-learning PIGNN prioritizes which mesh points to label using an acquisition signal based on physics loss, directly addressing limited oracle budget. The finite-difference PIGNN combines graph neural dynamics with discrete derivative operators and PDE residuals for forward/inverse solving and generalization across meshes. Either may use physics, but the principal efficiency mechanism and supervision needs differ.",
+      "robustness_dimension": "cross_supervision",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    },
+    {
+      "id": "hr_h27",
+      "question_type": "cross_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "orig_pinn",
+        "pignn_fd"
+      ],
+      "question": "For inverse PDE coefficient estimation on an irregular mesh, explain how spatial derivatives enter the original continuous-time PINN formulation versus the finite-difference PIGNN, and why the choice affects the representation of geometry.",
+      "ground_truth": "The original continuous-time PINN differentiates a coordinate-to-solution neural function with automatic differentiation and uses residual losses with observations. Finite-difference PIGNN represents mesh nodes and edges and estimates operators locally from neighbor geometry via finite differences/least squares. Their derivative and geometry representations differ; neither automatically removes the need for identifiable inverse observations.",
+      "robustness_dimension": "cross_numerical_methods",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h28",
+      "question_type": "cross_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "gns",
+        "pignn_accel"
+      ],
+      "question": "The accelerated multi-GNN PIGNN borrows ideas from message-passing simulation, but a speedup claim is not automatically inherited from GNS. Contrast what GNS establishes about transferable learned dynamics with what the accelerated PIGNN has to measure to establish computational improvement.",
+      "ground_truth": "GNS demonstrates learned particle-based dynamical rollouts and transfer in tested physical systems using graph message passing. The accelerated PIGNN modifies training architecture/processor structure and numerical precision; its speedup must be established by measured wall-clock time, memory, stability and error at matched tasks/hardware, not by citing GNS generalization alone.",
+      "robustness_dimension": "cross_hardware_architecture",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h29",
+      "question_type": "cross_document",
+      "difficulty": "hard",
+      "source_documents": [
+        "pinn_gnn_pue",
+        "ntk_pinn"
+      ],
+      "question": "A team using the PINN-GNN PUE model sees that the data-fit loss improves rapidly while the thermal-physics loss barely falls. Explain what the NTK-PINN convergence analysis suggests as a diagnostic hypothesis, and which conclusion cannot be made without analyzing the PUE model itself.",
+      "ground_truth": "The NTK-PINN study warns that loss components can have different optimization/convergence rates; it motivates inspecting relative gradients and suitable balancing of objective terms in the PUE hybrid. But the PUE paper does not thereby inherit the same specific limiting NTK spectrum or guarantee that NTK trace weighting will fix its optimization; this would need fresh analysis/experiments.",
+      "robustness_dimension": "cross_physics_objectives",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "full_30"
+    },
+    {
+      "id": "hr_h30",
+      "question_type": "cross_document",
+      "difficulty": "very_hard",
+      "source_documents": [
+        "meshgraphnets",
+        "pignn_al",
+        "xpinn"
+      ],
+      "question": "A researcher must handle evolving triangular mesh connectivity, scarce expensive labels, and a PDE solution with localized high complexity. Of MeshGraphNets, the active-learning PIGNN, and XPINN, which distinct challenge does each approach primarily address, and why is citing only one paper insufficient to justify solving all three?",
+      "ground_truth": "MeshGraphNets addresses learning mesh-based dynamics and adaptive discretization; active-learning PIGNN targets oracle-label allocation on unstructured meshes using a physics-loss acquisition strategy; XPINN divides a PDE domain into independently parameterized space-time subnetworks for heterogeneous complexity. These are complementary but not interchangeable mechanisms. The three papers do not establish a tested integrated system satisfying all constraints.",
+      "robustness_dimension": "three_paper_synthesis",
+      "reference_status": "draft_requires_pdf_review",
+      "review_notes": "Check every causal and quantitative claim against the indexed paper passages; mark corrected and reviewed before final scoring.",
+      "tier": "smoke_12"
+    }
+  ]
+}

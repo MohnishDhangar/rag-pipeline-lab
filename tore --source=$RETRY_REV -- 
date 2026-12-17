@@ -1,0 +1,288 @@
+[1mdiff --git a/rag_lab/evaluation/provider_judge.py b/rag_lab/evaluation/provider_judge.py[m
+[1mdeleted file mode 100644[m
+[1mindex 4985ee6..0000000[m
+[1m--- a/rag_lab/evaluation/provider_judge.py[m
+[1m+++ /dev/null[m
+[36m@@ -1,89 +0,0 @@[m
+[31m-"""Provider-aware, manifest-bound judging for both repository architectures."""[m
+[31m-from __future__ import annotations[m
+[31m-import argparse[m
+[31m-import hashlib[m
+[31m-import json[m
+[31m-from pathlib import Path[m
+[31m-[m
+[31m-from rag_lab.evaluation.jsonl_io import read_jsonl[m
+[31m-from rag_lab.evaluation.identity import row_fingerprint, RUBRIC_VERSION[m
+[31m-from rag_lab.evaluation.judge import evaluate_row[m
+[31m-from rag_lab.llms.factory import build_transport, judge_selection, inference_identity[m
+[31m-from rag_lab.llms.gpt_adapter import InferenceError[m
+[31m-from rag_lab.utils import append_jsonl[m
+[31m-[m
+[31m-ABSTAIN = "Insufficient retrieved evidence to answer this question."[m
+[31m-UNVERIFIED = "I could not verify the generated answer from the retrieved evidence."[m
+[31m-[m
+[31m-def eligible(row):[m
+[31m-    return bool(row.get("answer") and row.get("contexts")[m
+[31m-                and row.get("generation_status") != "abstained"[m
+[31m-                and row.get("answer") not in (ABSTAIN, UNVERIFIED))[m
+[31m-[m
+[31m-def row_key(row):[m
+[31m-    return (row["strategy"], row["backend"], row["id"], row_fingerprint(row))[m
+[31m-[m
+[31m-def judge_file(input_path, output_path, *, provider=None, model=None, transport=None):[m
+[31m-    input_path, output_path = Path(input_path), Path(output_path)[m
+[31m-    if input_path.resolve() == output_path.resolve():[m
+[31m-        raise ValueError("Judge output must differ from generation input")[m
+[31m-    provider, model = judge_selection(provider, model)[m
+[31m-    identity = inference_identity(provider, model)[m
+[31m-    rows = read_jsonl(input_path)[m
+[31m-    keys = [row_key(r) for r in rows][m
+[31m-    if len({k[:3] for k in keys}) != len(keys):[m
+[31m-        raise ValueError("Duplicate generation arm/question; split incompatible experiments")[m
+[31m-    if not rows:[m
+[31m-        raise ValueError("No generation rows to judge")[m
+[31m-    config = {"schema": "provider-judge-v1", "rubric": RUBRIC_VERSION,[m
+[31m-              "input_sha256": hashlib.sha256(input_path.read_bytes()).hexdigest(),[m
+[31m-              "inference": identity}[m
+[31m-    sidecar = output_path.with_suffix(output_path.suffix + ".manifest.json")[m
+[31m-    if sidecar.exists():[m
+[31m-        if json.loads(sidecar.read_text()) != config:[m
+[31m-            raise ValueError("Judge experiment mismatch; use a new output filename")[m
+[31m-    else:[m
+[31m-        if output_path.exists() and output_path.stat().st_size:[m
+[31m-            raise ValueError("Judge output has no manifest; use a new filename")[m
+[31m-        sidecar.parent.mkdir(parents=True, exist_ok=True)[m
+[31m-        with sidecar.open("x", encoding="utf-8") as f:[m
+[31m-            json.dump(config,f,indent=2)[m
+[31m-            f.write("\n")[m
+[31m-    done=set()[m
+[31m-    valid={row_key(r) for r in rows if eligible(r)}[m
+[31m-    for r in read_jsonl(output_path):[m
+[31m-        key=(r["strategy"],r["backend"],r["id"],r["input_fingerprint"])[m
+[31m-        if (key not in valid or key in done or r.get("judge_inference") != identity[m
+[31m-                or r.get("judge_version") != RUBRIC_VERSION):[m
+[31m-            raise ValueError("Invalid or incompatible judge checkpoint")[m
+[31m-        done.add(key)[m
+[31m-    pending=[r for r in rows if eligible(r) and row_key(r) not in done][m
+[31m-    if not pending:[m
+[31m-        return 0[m
+[31m-    transport=transport or build_transport(provider,model)[m
+[31m-    if getattr(transport,"model",None)!=model or getattr(transport,"provider","chatgpt_oauth")!=provider:[m
+[31m-        raise ValueError("Judge transport does not match declared provider/model")[m
+[31m-    count=0[m
+[31m-    for r in pending:[m
+[31m-        key=row_key(r)[m
+[31m-        try:[m
+[31m-            scores=evaluate_row(r,transport)[m
+[31m-        except (InferenceError, ConnectionError, TimeoutError) as exc:[m
+[31m-            print(f"Judge interrupted at {key[:3]}; {count} new rows preserved: {exc}")[m
+[31m-            break[m
+[31m-        append_jsonl(output_path,{"strategy":key[0],"backend":key[1],"id":key[2],[m
+[31m-                                 "input_fingerprint":key[3],"judge_inference":identity,**scores})[m
+[31m-        count+=1[m
+[31m-    return count[m
+[31m-[m
+[31m-def main():[m
+[31m-    p=argparse.ArgumentParser(description=__doc__)[m
+[31m-    p.add_argument("--input",type=Path,required=True)[m
+[31m-    p.add_argument("--output",type=Path,required=True)[m
+[31m-    p.add_argument("--judge-provider",choices=("chatgpt_oauth","groq","gemini"))[m
+[31m-    p.add_argument("--judge-model")[m
+[31m-    a=p.parse_args()[m
+[31m-    print("New judged rows:",judge_file(a.input,a.output,provider=a.judge_provider,model=a.judge_model))[m
+[31m-[m
+[31m-if __name__=="__main__":[m
+[31m-    main()[m
+[1mdiff --git a/rag_lab/llms/providers.py b/rag_lab/llms/providers.py[m
+[1mdeleted file mode 100644[m
+[1mindex bd2dba7..0000000[m
+[1m--- a/rag_lab/llms/providers.py[m
+[1m+++ /dev/null[m
+[36m@@ -1,234 +0,0 @@[m
+[31m-"""Explicit, interchangeable inference providers; never fall back across providers."""[m
+[31m-from __future__ import annotations[m
+[31m-[m
+[31m-import copy[m
+[31m-import json[m
+[31m-import os[m
+[31m-import re[m
+[31m-from typing import Any[m
+[31m-[m
+[31m-import requests[m
+[31m-from pydantic import PrivateAttr[m
+[31m-from langchain_core.language_models.chat_models import BaseChatModel[m
+[31m-from langchain_core.messages import AIMessage, convert_to_messages[m
+[31m-from langchain_core.outputs import ChatGeneration, ChatResult[m
+[31m-from langchain_core.runnables import RunnableLambda[m
+[31m-[m
+[31m-from rag_lab.core.cache import ResponseCache[m
+[31m-from .gpt_adapter import ([m
+[31m-    GPTTransport, InferenceError, _convert, build_chat_model as oauth_model, parse_object,[m
+[31m-)[m
+[31m-[m
+[31m-PROVIDERS = ("chatgpt_oauth", "groq", "gemini")[m
+[31m-DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"[m
+[31m-MODEL_ENV = {"chatgpt_oauth": "RAG_GPT_MODEL", "groq": "RAG_GROQ_MODEL",[m
+[31m-             "gemini": "RAG_GEMINI_MODEL"}[m
+[31m-ADAPTER_VERSION = "provider-adapter-v1"[m
+[31m-MAX_OUTPUT_TOKENS = 4096[m
+[31m-[m
+[31m-def output_budget():[m
+[31m-    value = int(os.getenv("RAG_LLM_MAX_OUTPUT_TOKENS", str(MAX_OUTPUT_TOKENS)))[m
+[31m-    if value < 1:[m
+[31m-        raise ValueError("RAG_LLM_MAX_OUTPUT_TOKENS must be positive")[m
+[31m-    return value[m
+[31m-[m
+[31m-def resolve_provider(provider=None):[m
+[31m-    selected = provider or os.getenv("RAG_LLM_PROVIDER") or "chatgpt_oauth"[m
+[31m-    if selected not in PROVIDERS:[m
+[31m-        raise ValueError(f"Unknown inference provider: {selected}")[m
+[31m-    return selected[m
+[31m-[m
+[31m-def resolve_model(provider, model=None):[m
+[31m-    model = model or os.getenv(MODEL_ENV[provider])[m
+[31m-    if not model and provider == "groq":[m
+[31m-        model = DEFAULT_GROQ_MODEL[m
+[31m-    if not model:[m
+[31m-        raise ValueError(f"Set {MODEL_ENV[provider]} or specify an explicit model")[m
+[31m-    if provider == "gemini":[m
+[31m-        model = model.removeprefix("models/")[m
+[31m-        if not re.fullmatch(r"[A-Za-z0-9._-]+", model):[m
+[31m-            raise ValueError("Invalid Gemini model identifier")[m
+[31m-    return model[m
+[31m-[m
+[31m-def inference_identity(provider, model):[m
+[31m-    return {"provider": provider, "model": model,[m
+[31m-            "adapter_version": ADAPTER_VERSION,[m
+[31m-            "max_output_tokens": None if provider == "chatgpt_oauth" else output_budget(),[m
+[31m-            "structured_output": "prompt-json" if provider == "chatgpt_oauth" else "provider-json-schema",[m
+[31m-            "cache_enabled": bool(os.getenv("RAG_GPT_CACHE" if provider == "chatgpt_oauth" else "RAG_LLM_CACHE"))}[m
+[31m-[m
+[31m-def _schema(value):[m
+[31m-    return value.model_json_schema() if hasattr(value, "model_json_schema") else copy.deepcopy(value)[m
+[31m-[m
+[31m-class APITransport:[m
+[31m-    """Non-streaming API transport; all failures stop a benchmark rather than silently changing model."""[m
+[31m-    def __init__(self, provider, model, *, http=None, api_key=None):[m
+[31m-        if provider not in ("groq", "gemini"):[m
+[31m-            raise ValueError("APITransport requires groq or gemini")[m
+[31m-        self.provider, self.model = provider, resolve_model(provider, model)[m
+[31m-        self.max_output_tokens = output_budget()[m
+[31m-        self.http = http or requests.Session()[m
+[31m-        self.api_key = api_key or (os.getenv("GROQ_API_KEY") if provider == "groq"[m
+[31m-                                  else os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))[m
+[31m-        if not self.api_key:[m
+[31m-            raise ValueError("Set GROQ_API_KEY" if provider == "groq" else "Set GEMINI_API_KEY or GOOGLE_API_KEY")[m
+[31m-        self.calls = 0[m
+[31m-        self.cache_hits = 0[m
+[31m-        self.usage_totals = dict(input_tokens=0, output_tokens=0, total_tokens=0)[m
+[31m-        self.cache = ResponseCache(os.environ["RAG_LLM_CACHE"]) if os.getenv("RAG_LLM_CACHE") else None[m
+[31m-[m
+[31m-    def _request(self, items, instructions, schema):[m
+[31m-        if self.provider == "groq":[m
+[31m-            messages = ([{"role": "system", "content": instructions}] if instructions else []) + list(items)[m
+[31m-            payload = {"model": self.model, "messages": messages, "stream": False,[m
+[31m-                       "max_completion_tokens": self.max_output_tokens}[m
+[31m-            if schema is not None:[m
+[31m-                payload["response_format"] = {"type": "json_schema", "json_schema": {[m
+[31m-                    "name": "rag_result", "strict": False, "schema": schema}}[m
+[31m-            return ("https://api.groq.com/openai/v1/chat/completions",[m
+[31m-                    {"Authorization": "Bearer " + self.api_key}, payload)[m
+[31m-        contents = [{"role": "model" if m["role"] == "assistant" else "user",[m
+[31m-                     "parts": [{"text": m["content"]}]} for m in items][m
+[31m-        config = {"maxOutputTokens": self.max_output_tokens}[m
+[31m-        if schema is not None:[m
+[31m-            config.update(responseMimeType="application/json", responseJsonSchema=schema)[m
+[31m-        payload = {"contents": contents, "generationConfig": config}[m
+[31m-        if instructions:[m
+[31m-            payload["systemInstruction"] = {"parts": [{"text": instructions}]}[m
+[31m-        return (f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent",[m
+[31m-                {"x-goog-api-key": self.api_key}, payload)[m
+[31m-[m
+[31m-    def _decode(self, data):[m
+[31m-        if self.provider == "groq":[m
+[31m-            choice = data["choices"][0][m
+[31m-            if choice.get("finish_reason") != "stop":[m
+[31m-                raise InferenceError("Groq response incomplete", code="incomplete_response")[m
+[31m-            text = choice["message"]["content"][m
+[31m-            raw = data.get("usage") or {}[m
+[31m-            usage = {"input_tokens": raw.get("prompt_tokens", 0),[m
+[31m-                     "output_tokens": raw.get("completion_tokens", 0),[m
+[31m-                     "total_tokens": raw.get("total_tokens", 0)}[m
+[31m-        else:[m
+[31m-            candidate = data["candidates"][0][m
+[31m-            if candidate.get("finishReason") != "STOP":[m
+[31m-                raise InferenceError("Gemini response incomplete or blocked", code="incomplete_response")[m
+[31m-            text = "".join(p.get("text", "") for p in candidate["content"]["parts"][m
+[31m-                           if not p.get("thought"))[m
+[31m-            raw = data.get("usageMetadata") or {}[m
+[31m-            usage = {"input_tokens": raw.get("promptTokenCount", 0),[m
+[31m-                     "output_tokens": raw.get("candidatesTokenCount", 0) + raw.get("thoughtsTokenCount", 0),[m
+[31m-                     "total_tokens": raw.get("totalTokenCount", 0)}[m
+[31m-        if not isinstance(text, str) or not text.strip():[m
+[31m-            raise InferenceError(f"{self.provider} returned no answer text", code="empty_response")[m
+[31m-        return text, usage[m
+[31m-[m
+[31m-    def generate(self, input, instructions=None, *, schema=None):[m
+[31m-        url, headers, payload = self._request(input, instructions, schema)[m
+[31m-        # Do not cache unvalidated structured output. A schema-invalid response[m
+[31m-        # must never poison subsequent grading retries.[m
+[31m-        key = self.cache.key(self.provider + ":" + self.model, payload) if self.cache and schema is None else None[m
+[31m-        if key:[m
+[31m-            cached = self.cache.get(key)[m
+[31m-            if cached:[m
+[31m-                self.cache_hits += 1[m
+[31m-                return cached[0], {**cached[1], "cached": True}[m
+[31m-        self.calls += 1[m
+[31m-        try:[m
+[31m-            response = self.http.post(url, headers={**headers, "Content-Type": "application/json"},[m
+[31m-                                      json=payload, timeout=(20, 240))[m
+[31m-        except requests.RequestException as exc:[m
+[31m-            raise InferenceError(f"{self.provider} transport interrupted: {type(exc).__name__}",[m
+[31m-                                 code="transport_error") from None[m
+[31m-        if not response.ok:[m
+[31m-            status = response.status_code[m
+[31m-            code = {401: "authentication", 403: "permission", 429: "rate_limit"}.get(status, "http_error")[m
+[31m-            retry = response.headers.get("Retry-After", "")[m
+[31m-            suffix = f"; Retry-After={retry}" if retry.isdigit() else ""[m
+[31m-            # No response body, headers or credential values in errors/logs.[m
+[31m-            raise InferenceError(f"{self.provider} HTTP {status}{suffix}", code=code, status=status)[m
+[31m-        try:[m
+[31m-            text, usage = self._decode(response.json())[m
+[31m-        except (KeyError, IndexError, TypeError, ValueError) as exc:[m
+[31m-            raise InferenceError(f"{self.provider} invalid response", code="invalid_response") from None[m
+[31m-        for field in self.usage_totals:[m
+[31m-            self.usage_totals[field] += usage[field][m
+[31m-        if key:[m
+[31m-            self.cache.put(key, text, usage)[m
+[31m-        return text, usage[m
+[31m-[m
+[31m-    def generate_structured(self, input, instructions, schema):[m
+[31m-        return self.generate(input, instructions, schema=_schema(schema))[m
+[31m-[m
+[31m-class ProviderChatModel(BaseChatModel):[m
+[31m-    model_name: str[m
+[31m-    provider: str[m
+[31m-    _transport: Any = PrivateAttr()[m
+[31m-[m
+[31m-    def __init__(self, *, transport, **kwargs):[m
+[31m-        super().__init__(**kwargs)[m
+[31m-        self._transport = transport[m
+[31m-[m
+[31m-    @property[m
+[31m-    def _llm_type(self):[m
+[31m-        return self.provider[m
+[31m-[m
+[31m-    @property[m
+[31m-    def _identifying_params(self):[m
+[31m-        return {"provider": self.provider, "model": self.model_name}[m
+[31m-[m
+[31m-    def _generate(self, messages, stop=None, run_manager=None, **kwargs):[m
+[31m-        if stop is not None or kwargs:[m
+[31m-            raise ValueError("Unsupported provider generation options")[m
+[31m-        items, instructions = _convert(messages)[m
+[31m-        text, usage = self._transport.generate(items, instructions=instructions)[m
+[31m-        meta = {k: usage.get(k, 0) for k in ("input_tokens", "output_tokens", "total_tokens")}[m
+[31m-        return ChatResult(generations=[ChatGeneration(message=AIMessage(content=text, usage_metadata=meta))])[m
+[31m-[m
+[31m-    def with_structured_output(s

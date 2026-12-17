@@ -1,0 +1,24 @@
+{
+  "schema": "question-answer-approval-v1",
+  "reviewer": "project owner (chat)",
+  "reviewed_at": "2026-10-26",
+  "statement": "I checked the 12 questions sets and I'm satisfied with the question-answer pairs",
+  "dataset_sha256": "bf4fc11ebed81a7b54aa9efb888dfe7b49db1da5288d9661c442d34a5c6652ed",
+  "corpus_sha256": "5aadfa1ff32a0c4804be01a3c43eede9ed3780bd9170a34e5703378c7f2bb495",
+  "approved_question_ids": [
+    "np_fno_kernel",
+    "np_fno_resolution",
+    "np_deeponet_inputs",
+    "np_deeponet_errors",
+    "np_pino_resolutions",
+    "np_pino_finetune",
+    "np_mp_pde_pushforward",
+    "np_mp_pde_bundling",
+    "np_pinn_grad_failure",
+    "np_pinn_grad_weighting",
+    "np_cross_operators",
+    "np_cross_optimization"
+  ],
+  "review_scope": "Human approval of all 12 question-answer pairs",
+  "evidence_check": "Automated exact quotation, page and source-hash matching passed; independent full-PDF audit not asserted."
+}

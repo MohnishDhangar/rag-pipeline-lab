@@ -1,0 +1,25 @@
+{
+  "status": "provisional_superseded_by_page_metadata_repair",
+  "protocol": "docs/heldout_pilot_protocol.json",
+  "dataset": "eval/new_papers_reviewed.json",
+  "frozen_evaluation": "eval/new_papers_reviewed.freeze.json",
+  "planned_executions": 60,
+  "generator_model": "gpt-6-sol",
+  "judge_model": "gpt-6-sol",
+  "generator_model_availability": "confirmed",
+  "embedding_api_requests": 0,
+  "fixed_executions": 48,
+  "fixed_outcomes": {
+    "answered": 47,
+    "abstained": 1
+  },
+  "provider_stream_timeouts": 1,
+  "completed_executions": 60,
+  "outcomes": {
+    "answered": 57,
+    "abstained": 3
+  },
+  "expected_judgments": 57,
+  "completed_execution_gpt_calls": 92,
+  "reason": "PINO embedded form-feed characters produced wrong page metadata for 71 passages; all answer records preserved; corrected rerun required."
+}

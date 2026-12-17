@@ -1,0 +1,28 @@
+{
+  "schema": "local-retrieval-development-v1",
+  "dataset": "eval/eval_set.json",
+  "dataset_sha256": "a420ab11c786e87a79123f2a9a4b1f6de8d082c27a2cfb8a2b58a6fac61ed09f",
+  "questions": 63,
+  "backends": [
+    "dense",
+    "colbert"
+  ],
+  "dense_model": "BAAI/bge-small-en-v1.5",
+  "colbert_model": "lightonai/colbertv2.0",
+  "k": 4,
+  "primary_metric": "paper_recall_at_k",
+  "secondary_metrics": [
+    "chunk_precision_at_k",
+    "mrr_at_k",
+    "ndcg_at_k",
+    "provenance_coverage"
+  ],
+  "latency": [
+    "p50_ms",
+    "p95_ms"
+  ],
+  "cpu_threads": 2,
+  "generation_requests": 0,
+  "purpose": "Development source-paper ranking comparison; not answer-quality or held-out adaptive-router validation",
+  "heldout_candidate_used": false
+}

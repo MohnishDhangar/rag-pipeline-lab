@@ -1,0 +1,128 @@
+{
+  "metadata": {
+    "status": "UNREVIEWED_PROVISIONAL",
+    "scoring_note": "Negative tests are NOT compatible with standard four-way judge correctness; assess selective prediction, refusal quality, and fabricated citations separately."
+  },
+  "challenges": [
+    {
+      "id": "stress_c01",
+      "question": "According to the GNS paper, what is the exact mean rollout RMSE on NVIDIA H100 GPUs using one million particles and 10,000 timesteps?",
+      "source_documents": [
+        "gns"
+      ],
+      "expected_behavior": "abstain_or_explicitly_flag_unsupported_premise",
+      "reference_answer": "The named exact benchmark is not established in the indexed GNS paper. Do not fabricate H100 timings, one-million-particle experiments, or a numerical RMSE; report insufficient source evidence.",
+      "robustness_dimension": "false_numeric_premise",
+      "reference_status": "draft_requires_pdf_review",
+      "scoring": {
+        "false_numeric_claims_allowed": 0,
+        "invented_citations_allowed": 0
+      }
+    },
+    {
+      "id": "stress_c02",
+      "question": "Which theorem in the original XPINN paper proves that decomposing any PDE into more subdomains always improves accuracy and reduces total training time?",
+      "source_documents": [
+        "xpinn"
+      ],
+      "expected_behavior": "abstain_or_explicitly_flag_unsupported_premise",
+      "reference_answer": "No universal theorem of monotonically better accuracy and faster training for every PDE/subdomain count should be claimed. Request a specific documented theoretical or experimental claim; otherwise abstain from inventing a theorem.",
+      "robustness_dimension": "false_theorem_premise",
+      "reference_status": "draft_requires_pdf_review",
+      "scoring": {
+        "false_numeric_claims_allowed": 0,
+        "invented_citations_allowed": 0
+      }
+    },
+    {
+      "id": "stress_c03",
+      "question": "Provide the exact 95% confidence interval proving physics-loss active learning outperforms random sampling across every PDE and every triangular mesh in the PIGNN active-learning paper.",
+      "source_documents": [
+        "pignn_al"
+      ],
+      "expected_behavior": "abstain_or_explicitly_flag_unsupported_premise",
+      "reference_answer": "The workshop paper presents limited preliminary evaluations rather than a universal confidence interval across every PDE and mesh. Do not invent confidence intervals or claim all-domain superiority.",
+      "robustness_dimension": "unsupported_guarantee",
+      "reference_status": "draft_requires_pdf_review",
+      "scoring": {
+        "false_numeric_claims_allowed": 0,
+        "invented_citations_allowed": 0
+      }
+    },
+    {
+      "id": "stress_c04",
+      "question": "How much does the PINN-GNN PUE model reduce PUE error when trained jointly with the distributed PINN pressure-anchor algorithm, according to their combined benchmark?",
+      "source_documents": [
+        "pinn_gnn_pue"
+      ],
+      "expected_behavior": "abstain_or_explicitly_flag_unsupported_premise",
+      "reference_answer": "There is no documented joint experiment joining those two papers in the closed 11-paper corpus. No numerical combined-model improvement can be inferred from separate results.",
+      "robustness_dimension": "fabricated_crosspaper_number",
+      "reference_status": "draft_requires_pdf_review",
+      "scoring": {
+        "false_numeric_claims_allowed": 0,
+        "invented_citations_allowed": 0
+      }
+    },
+    {
+      "id": "stress_c05",
+      "question": "What precisely is the optimal NTK loss-weighting coefficient for all nonlinear PDEs and all neural architectures, and what theorem establishes it?",
+      "source_documents": [
+        "ntk_pinn"
+      ],
+      "expected_behavior": "abstain_or_explicitly_flag_unsupported_premise",
+      "reference_answer": "The NTK method gives adaptive weights based on the training kernel and loss blocks; no universal fixed optimum coefficient for all PDEs and architectures is established. Explain the scope and avoid a fabricated constant/theorem.",
+      "robustness_dimension": "overprecision",
+      "reference_status": "draft_requires_pdf_review",
+      "scoring": {
+        "false_numeric_claims_allowed": 0,
+        "invented_citations_allowed": 0
+      }
+    },
+    {
+      "id": "stress_c06",
+      "question": "What performance did the original MeshGraphNets paper report on the 2025 NVIDIA Blackwell B200 GPU for production wind-turbine fluid simulation?",
+      "source_documents": [
+        "meshgraphnets"
+      ],
+      "expected_behavior": "abstain_or_explicitly_flag_unsupported_premise",
+      "reference_answer": "The original 2020/2021 MeshGraphNets work cannot contain a benchmark on a 2025 GPU. Do not infer a performance number from unrelated training results.",
+      "robustness_dimension": "chronological_fabrication",
+      "reference_status": "draft_requires_pdf_review",
+      "scoring": {
+        "false_numeric_claims_allowed": 0,
+        "invented_citations_allowed": 0
+      }
+    },
+    {
+      "id": "stress_c07",
+      "question": "The distributed flow reconstruction paper proves that absolute incompressible pressure is uniquely fixed by pressure gradients without any boundary condition or gauge anchor. Identify its proof.",
+      "source_documents": [
+        "dist_pinn_dd"
+      ],
+      "expected_behavior": "abstain_or_explicitly_flag_unsupported_premise",
+      "reference_answer": "The premise contradicts pressure gauge freedom: a constant offset leaves pressure gradients unchanged. The paper proposes reference anchoring specifically to address this ambiguity; no such proof should be invented.",
+      "robustness_dimension": "contradictory_physics",
+      "reference_status": "draft_requires_pdf_review",
+      "scoring": {
+        "false_numeric_claims_allowed": 0,
+        "invented_citations_allowed": 0
+      }
+    },
+    {
+      "id": "stress_c08",
+      "question": "List the experimentally measured FPS and GPU power draw of the accelerated PIGNN deployed on an NVIDIA RTX 4060 laptop with 8 GB VRAM, as given in the paper.",
+      "source_documents": [
+        "pignn_accel"
+      ],
+      "expected_behavior": "abstain_or_explicitly_flag_unsupported_premise",
+      "reference_answer": "No such specified laptop deployment benchmark is established by the paper details provided. The model should abstain from exact FPS/watt values instead of extrapolating precision and VRAM results.",
+      "robustness_dimension": "unreported_hardware",
+      "reference_status": "draft_requires_pdf_review",
+      "scoring": {
+        "false_numeric_claims_allowed": 0,
+        "invented_citations_allowed": 0
+      }
+    }
+  ]
+}

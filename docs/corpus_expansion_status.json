@@ -1,0 +1,72 @@
+{
+  "papers": 16,
+  "new_papers": [
+    "fno",
+    "deeponet",
+    "pino",
+    "mp_pde",
+    "pinn_grad"
+  ],
+  "chunks": 1584,
+  "chunks_by_paper": {
+    "deeponet": 96,
+    "dist_pinn_dd": 103,
+    "fno": 63,
+    "gns": 71,
+    "meshgraphnets": 87,
+    "mp_pde": 132,
+    "ntk_pinn": 173,
+    "orig_pinn": 112,
+    "pignn_accel": 15,
+    "pignn_al": 35,
+    "pignn_fd": 109,
+    "pinn_gnn_pue": 96,
+    "pinn_grad": 160,
+    "pino": 121,
+    "sk_pinn": 98,
+    "xpinn": 113
+  },
+  "corpus": "data/corpus_16papers_v1.jsonl",
+  "corpus_sha256": "5aadfa1ff32a0c4804be01a3c43eede9ed3780bd9170a34e5703378c7f2bb495",
+  "colbert": {
+    "status": "built_validated_active",
+    "root": "data/indexes/corpus16",
+    "model": "lightonai/colbertv2.0",
+    "live_query_smoke": "passed_all_five_global_and_filtered_queries"
+  },
+  "runtime_activation": {
+    "status": "active",
+    "config": "config/runtime.json",
+    "chroma_path": "data/indexes/corpus16/dense_bge",
+    "colbert_root": "data/indexes/corpus16"
+  },
+  "review_candidate": "eval/new_papers_review_candidate.json",
+  "human_reference_reviewed": true,
+  "test_result": "98 passed in rag-venv; 10 local/corpus tests passed in the real encoder environment",
+  "gpt_generation_requests": 0,
+  "gemini_dense": {
+    "status": "paused_daily_google_quota_exhausted",
+    "planned_path": "data/indexes/corpus16/dense",
+    "chunks_embedded": 992,
+    "chunks_remaining": 592,
+    "provider_error": "RESOURCE_EXHAUSTED",
+    "reported_daily_limit": 1000,
+    "credentials_configured_in_ignored_env": true
+  },
+  "dense": {
+    "status": "built_validated_active",
+    "path": "data/indexes/corpus16/dense_bge",
+    "model": "BAAI/bge-small-en-v1.5",
+    "provider": "sentence_transformers",
+    "chunks_embedded": 1584,
+    "dimensions": 384,
+    "embedding_api_requests": 0,
+    "cpu_threads": 2
+  },
+  "validation_report": "docs/local_index_validation.json",
+  "development_retrieval_report": "docs/local_retrieval_results.json",
+  "question_review_feedback": "Project owner approved all 12 question-answer pairs in chat on 2026-10-26",
+  "reviewed_dataset": "eval/new_papers_reviewed.json",
+  "frozen_evaluation": "eval/new_papers_reviewed.freeze.json",
+  "reference_review_scope": "Question-answer pair approval; automated evidence-anchor validation; independent full-PDF audit not asserted"
+}

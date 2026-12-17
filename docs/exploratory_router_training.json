@@ -1,0 +1,62 @@
+{
+  "schema": "strategy-router-v2",
+  "backend": "dense",
+  "strategies": [
+    "crag",
+    "naive"
+  ],
+  "objective": {
+    "lambda_calls": 0.025,
+    "lambda_seconds": 0.0
+  },
+  "holdout_accuracy": 0.875,
+  "train_questions": 22,
+  "test_questions": 8,
+  "train_ids": [
+    "hr_h03",
+    "hr_h29",
+    "hr_h11",
+    "hr_h17",
+    "hr_h25",
+    "hr_h24",
+    "hr_h07",
+    "hr_h06",
+    "hr_h18",
+    "hr_h28",
+    "hr_h13",
+    "hr_h23",
+    "hr_h04",
+    "hr_h10",
+    "hr_h05",
+    "hr_h14",
+    "hr_h21",
+    "hr_h15",
+    "hr_h26",
+    "hr_h19",
+    "hr_h02",
+    "hr_h01"
+  ],
+  "test_ids": [
+    "hr_h30",
+    "hr_h12",
+    "hr_h16",
+    "hr_h20",
+    "hr_h09",
+    "hr_h08",
+    "hr_h27",
+    "hr_h22"
+  ],
+  "default": "naive",
+  "confidence_threshold": 0.4,
+  "utility_holdout": {
+    "router": 0.86125,
+    "fixed_selected_on_train": "naive",
+    "fixed": 0.86125,
+    "mean_regret": 0.01125000000000001
+  },
+  "seed": 42,
+  "evaluation_scope": "question_random_split_not_paper_disjoint",
+  "reference_status": "unreviewed_assistant_drafted",
+  "purpose": "engineering_smoke_only_not_independent_validation",
+  "activated_by_default": false
+}

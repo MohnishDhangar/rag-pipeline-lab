@@ -1,0 +1,181 @@
+{
+  "corpus_sha256": "5aadfa1ff32a0c4804be01a3c43eede9ed3780bd9170a34e5703378c7f2bb495",
+  "chunks": 1584,
+  "paper_counts": {
+    "deeponet": 96,
+    "dist_pinn_dd": 103,
+    "fno": 63,
+    "gns": 71,
+    "meshgraphnets": 87,
+    "mp_pde": 132,
+    "ntk_pinn": 173,
+    "orig_pinn": 112,
+    "pignn_accel": 15,
+    "pignn_al": 35,
+    "pignn_fd": 109,
+    "pinn_gnn_pue": 96,
+    "pinn_grad": 160,
+    "pino": 121,
+    "sk_pinn": 98,
+    "xpinn": 113
+  },
+  "exact_text_metadata_match": true,
+  "finite_unit_dense_vectors": true,
+  "dense_dimensions": 384,
+  "dense_model": "BAAI/bge-small-en-v1.5",
+  "colbert_model": "lightonai/colbertv2.0",
+  "cpu_threads": 2,
+  "queries": [
+    {
+      "backend": "dense",
+      "query": "What is the Fourier Neural Operator approach for PDE solution operators?",
+      "expected_paper": "fno",
+      "top5_papers": [
+        "pino",
+        "fno",
+        "fno",
+        "fno",
+        "fno"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 41.91
+    },
+    {
+      "backend": "dense",
+      "query": "What is the DeepONet architecture for nonlinear operator learning?",
+      "expected_paper": "deeponet",
+      "top5_papers": [
+        "pino",
+        "deeponet",
+        "deeponet",
+        "deeponet",
+        "deeponet"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 30.65
+    },
+    {
+      "backend": "dense",
+      "query": "What is the Physics-Informed Neural Operator approach?",
+      "expected_paper": "pino",
+      "top5_papers": [
+        "pino",
+        "pino",
+        "pino",
+        "pino",
+        "pino"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 25.43
+    },
+    {
+      "backend": "dense",
+      "query": "What does Message Passing Neural PDE Solvers propose?",
+      "expected_paper": "mp_pde",
+      "top5_papers": [
+        "mp_pde",
+        "mp_pde",
+        "mp_pde",
+        "mp_pde",
+        "mp_pde"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 25.7
+    },
+    {
+      "backend": "dense",
+      "query": "What gradient pathologies arise when training physics-informed neural networks?",
+      "expected_paper": "pinn_grad",
+      "top5_papers": [
+        "pinn_grad",
+        "pinn_grad",
+        "pinn_grad",
+        "pinn_grad",
+        "pinn_grad"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 28.42
+    },
+    {
+      "backend": "colbert",
+      "query": "What is the Fourier Neural Operator approach for PDE solution operators?",
+      "expected_paper": "fno",
+      "top5_papers": [
+        "fno",
+        "fno",
+        "pino",
+        "pino",
+        "fno"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 1251.04
+    },
+    {
+      "backend": "colbert",
+      "query": "What is the DeepONet architecture for nonlinear operator learning?",
+      "expected_paper": "deeponet",
+      "top5_papers": [
+        "deeponet",
+        "deeponet",
+        "deeponet",
+        "pino",
+        "ntk_pinn"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 805.15
+    },
+    {
+      "backend": "colbert",
+      "query": "What is the Physics-Informed Neural Operator approach?",
+      "expected_paper": "pino",
+      "top5_papers": [
+        "pino",
+        "pino",
+        "pino",
+        "pino",
+        "pino"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 588.51
+    },
+    {
+      "backend": "colbert",
+      "query": "What does Message Passing Neural PDE Solvers propose?",
+      "expected_paper": "mp_pde",
+      "top5_papers": [
+        "mp_pde",
+        "mp_pde",
+        "mp_pde",
+        "pignn_fd",
+        "pino"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 858.78
+    },
+    {
+      "backend": "colbert",
+      "query": "What gradient pathologies arise when training physics-informed neural networks?",
+      "expected_paper": "pinn_grad",
+      "top5_papers": [
+        "pinn_grad",
+        "pinn_grad",
+        "ntk_pinn",
+        "pinn_grad",
+        "pinn_grad"
+      ],
+      "expected_paper_in_top5": true,
+      "filtered_count": 3,
+      "latency_ms": 729.69
+    }
+  ],
+  "scope": "Generic retrieval smoke checks; no held-out questions or answer-quality evaluation."
+}

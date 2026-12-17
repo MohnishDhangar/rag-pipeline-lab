@@ -1,0 +1,57 @@
+[
+  {
+    "short_id": "fno",
+    "title": "Fourier Neural Operator for Parametric Partial Differential Equations",
+    "authors": "Zongyi Li, Nikola Kovachki, Kamyar Azizzadenesheli, Burigede Liu, Kaushik Bhattacharya, Andrew Stuart, Anima Anandkumar",
+    "venue": "arXiv:2010.08895v3",
+    "file": "fno_2010.08895v3.pdf",
+    "aliases": ["FNO", "Fourier neural operator"],
+    "source_url": "https://arxiv.org/abs/2010.08895v3",
+    "pdf_url": "https://arxiv.org/pdf/2010.08895v3",
+    "reason": "Operator learning, Fourier kernels and resolution transfer for PDEs."
+  },
+  {
+    "short_id": "deeponet",
+    "title": "DeepONet: Learning nonlinear operators for identifying differential equations based on the universal approximation theorem of operators",
+    "authors": "Lu Lu, Pengzhan Jin, George Em Karniadakis",
+    "venue": "arXiv:1910.03193v3 (preprint version)",
+    "file": "deeponet_1910.03193v3.pdf",
+    "aliases": ["DeepONet", "deep operator network"],
+    "source_url": "https://arxiv.org/abs/1910.03193v3",
+    "pdf_url": "https://arxiv.org/pdf/1910.03193v3",
+    "reason": "Branch/trunk operator learning and approximation versus generalization."
+  },
+  {
+    "short_id": "pino",
+    "title": "Physics-Informed Neural Operator for Learning Partial Differential Equations",
+    "authors": "Zongyi Li, Hongkai Zheng, Nikola Kovachki, David Jin, Haoxuan Chen, Burigede Liu, Kamyar Azizzadenesheli, Anima Anandkumar",
+    "venue": "arXiv:2111.03794v4",
+    "file": "pino_2111.03794v4.pdf",
+    "aliases": ["PINO", "physics-informed neural operator"],
+    "source_url": "https://arxiv.org/abs/2111.03794v4",
+    "pdf_url": "https://arxiv.org/pdf/2111.03794v4",
+    "reason": "Physics-constrained operator learning connects PINNs and FNO."
+  },
+  {
+    "short_id": "mp_pde",
+    "title": "Message Passing Neural PDE Solvers",
+    "authors": "Johannes Brandstetter, Daniel Worrall, Max Welling",
+    "venue": "ICLR 2022; arXiv:2202.03376v3",
+    "file": "mp_pde_2202.03376v3.pdf",
+    "aliases": ["MP-PDE", "MP-PDE solver", "message passing neural PDE solver", "Brandstetter et al."],
+    "source_url": "https://arxiv.org/abs/2202.03376v3",
+    "pdf_url": "https://arxiv.org/pdf/2202.03376v3",
+    "reason": "Graph message passing, discretization transfer and autoregressive stability."
+  },
+  {
+    "short_id": "pinn_grad",
+    "title": "Understanding and mitigating gradient pathologies in physics-informed neural networks",
+    "authors": "Sifan Wang, Yujun Teng, Paris Perdikaris",
+    "venue": "arXiv:2001.04536v1",
+    "file": "pinn_grad_2001.04536v1.pdf",
+    "aliases": ["gradient pathologies paper", "gradient-flow pathologies", "Wang, Teng and Perdikaris"],
+    "source_url": "https://arxiv.org/abs/2001.04536v1",
+    "pdf_url": "https://arxiv.org/pdf/2001.04536v1",
+    "reason": "PINN training stiffness, gradient imbalance and adaptive loss balancing."
+  }
+]

@@ -1,0 +1,499 @@
+{
+  "metadata": {
+    "papers": [
+      {
+        "short_id": "dist_pinn_dd",
+        "title": "Distributed physics-informed neural networks via domain decomposition for fast flow reconstruction",
+        "authors": "Yixiao Qian, Jiaxu Liu, Zewei Xia, Song Chen, Chao Xu, Shengze Cai",
+        "venue": "Preprint (arXiv:2602.15883v1)",
+        "file": "Distributed_physics-informed_neural_networks_via_domain_decomposition_for_fast_flow_reconstruction.pdf"
+      },
+      {
+        "short_id": "gns",
+        "title": "Learning to Simulate Complex Physics with Graph Networks",
+        "authors": "Alvaro Sanchez-Gonzalez, Jonathan Godwin, Tobias Pfaff, Rex Ying, Jure Leskovec, Peter W. Battaglia",
+        "venue": "ICML 2020",
+        "file": null
+      },
+      {
+        "short_id": "meshgraphnets",
+        "title": "Learning Mesh-Based Simulation with Graph Networks",
+        "authors": "Tobias Pfaff, Meire Fortunato, Alvaro Sanchez-Gonzalez, Peter W. Battaglia",
+        "venue": "ICLR 2021",
+        "file": "LEARNING_MESH-BASED_SIMULATION_WITH_GRAPH_NETWORKS.pdf"
+      },
+      {
+        "short_id": "ntk_pinn",
+        "title": "When and Why PINNs Fail to Train: A Neural Tangent Kernel Perspective",
+        "authors": "Sifan Wang, Xinling Yu, Paris Perdikaris",
+        "venue": "2020 preprint",
+        "file": null
+      },
+      {
+        "short_id": "orig_pinn",
+        "title": "Physics-informed neural networks: A deep learning framework for solving forward and inverse problems involving nonlinear partial differential equations",
+        "authors": "M. Raissi, P. Perdikaris, G.E. Karniadakis",
+        "venue": "Journal of Computational Physics 378 (2019) 686-707",
+        "file": null
+      },
+      {
+        "short_id": "pignn_accel",
+        "title": "Towards Accelerating Physics Informed Graph Neural Network for Fluid Simulation",
+        "authors": "Yidi Wang, Frank Guan, Malcolm Yoke Hean Low, Zhengkui Wang, Aik Beng Ng, Simon See",
+        "venue": "SIGGRAPH Asia 2024 Posters",
+        "file": "3681756_3697879.pdf"
+      },
+      {
+        "short_id": "pignn_al",
+        "title": "Active Learning with Physics-Informed Graph Neural Networks on Unstructured Meshes",
+        "authors": "Jens Decke, Alexander Heinen, Bernhard Sick, Christian Gruhl",
+        "venue": "IAL@ECML-PKDD 2024 (CEUR Workshop Proceedings Vol. 3770)",
+        "file": "Active_Learning_with_Physics-Informed_Graph_Neural.pdf"
+      },
+      {
+        "short_id": "pignn_fd",
+        "title": "Combining Physics-Informed Graph Neural Network and Finite Difference for Solving Forward and Inverse Spatiotemporal PDEs",
+        "authors": "Hao Zhang, Longxiang Jiang, Xinkun Chu, Yong Wen, Luxiong Li, Yonghao Xiao, Liyuan Wang",
+        "venue": "Preprint, China Academy of Engineering Physics (arXiv:2405.20000v3)",
+        "file": "COMBINING_PHYSICS-INFORMED_GRAPH_NEURAL.pdf"
+      },
+      {
+        "short_id": "pinn_gnn_pue",
+        "title": "PINN-GNN Hybrid Neural Networks for Precise PUE Prediction in Data Centers",
+        "authors": "Wu, Cui, Shi",
+        "venue": "2026",
+        "file": null
+      },
+      {
+        "short_id": "sk_pinn",
+        "title": "SK-PINN: Accelerated physics-informed deep learning by smoothing kernel gradients",
+        "authors": "Cunliang Pan, Chengxuan Li, Yu Liu, Yonggang Zheng, Hongfei Ye",
+        "venue": "Preprint (Dalian University of Technology)",
+        "file": "SK-PINN__Accelerated_physics-informed_deep_learning_by_smoothing_kernel_gradients.pdf"
+      },
+      {
+        "short_id": "xpinn",
+        "title": "Extended Physics-Informed Neural Networks (XPINNs): A Generalized Space-Time Domain Decomposition Based Deep Learning Framework for Nonlinear Partial Differential Equations",
+        "authors": "Ameya D. Jagtap, George Em Karniadakis",
+        "venue": "Commun. Comput. Phys. 28(5), 2020",
+        "file": "CiCP_v28i5_2002-2041.pdf"
+      },
+      {
+        "short_id": "fno",
+        "title": "Fourier Neural Operator for Parametric Partial Differential Equations",
+        "authors": "Zongyi Li, Nikola Kovachki, Kamyar Azizzadenesheli, Burigede Liu, Kaushik Bhattacharya, Andrew Stuart, Anima Anandkumar",
+        "venue": "arXiv:2010.08895v3",
+        "file": "fno_2010.08895v3.pdf",
+        "aliases": [
+          "FNO",
+          "Fourier neural operator"
+        ],
+        "source_url": "https://arxiv.org/abs/2010.08895v3",
+        "pdf_url": "https://arxiv.org/pdf/2010.08895v3",
+        "reason": "Operator learning, Fourier kernels and resolution transfer for PDEs.",
+        "sha256": "6cd2645d4a50d1a61a261529b33747c674d78851bdbe6993b0961f81a17dc6f2",
+        "pdf_pages": 16,
+        "downloaded_at": "2026-10-24T21:30:10.543108+00:00",
+        "download_url": "https://arxiv.org/pdf/2010.08895v3"
+      },
+      {
+        "short_id": "deeponet",
+        "title": "DeepONet: Learning nonlinear operators for identifying differential equations based on the universal approximation theorem of operators",
+        "authors": "Lu Lu, Pengzhan Jin, George Em Karniadakis",
+        "venue": "arXiv:1910.03193v3 (preprint version)",
+        "file": "deeponet_1910.03193v3.pdf",
+        "aliases": [
+          "DeepONet",
+          "deep operator network"
+        ],
+        "source_url": "https://arxiv.org/abs/1910.03193v3",
+        "pdf_url": "https://arxiv.org/pdf/1910.03193v3",
+        "reason": "Branch/trunk operator learning and approximation versus generalization.",
+        "sha256": "4b0bea3d69cbcb044b4e6b754de87ad3dc6efe7e5f2606cb090bca0e00bbad4a",
+        "pdf_pages": 22,
+        "downloaded_at": "2026-10-24T21:30:13.846865+00:00",
+        "download_url": "https://arxiv.org/pdf/1910.03193v3"
+      },
+      {
+        "short_id": "pino",
+        "title": "Physics-Informed Neural Operator for Learning Partial Differential Equations",
+        "authors": "Zongyi Li, Hongkai Zheng, Nikola Kovachki, David Jin, Haoxuan Chen, Burigede Liu, Kamyar Azizzadenesheli, Anima Anandkumar",
+        "venue": "arXiv:2111.03794v4",
+        "file": "pino_2111.03794v4.pdf",
+        "aliases": [
+          "PINO",
+          "physics-informed neural operator"
+        ],
+        "source_url": "https://arxiv.org/abs/2111.03794v4",
+        "pdf_url": "https://arxiv.org/pdf/2111.03794v4",
+        "reason": "Physics-constrained operator learning connects PINNs and FNO.",
+        "sha256": "bc7fbaddfc6f87d5afeb8af7fe757d2224b30ff0d7e9e8f5be38495f46b9985d",
+        "pdf_pages": 27,
+        "downloaded_at": "2026-10-24T21:31:07.129326+00:00",
+        "download_url": "https://arxiv.org/pdf/2111.03794v4"
+      },
+      {
+        "short_id": "mp_pde",
+        "title": "Message Passing Neural PDE Solvers",
+        "authors": "Johannes Brandstetter, Daniel Worrall, Max Welling",
+        "venue": "ICLR 2022; arXiv:2202.03376v3",
+        "file": "mp_pde_2202.03376v3.pdf",
+        "aliases": [
+          "MP-PDE",
+          "MP-PDE solver",
+          "message passing neural PDE solver",
+          "Brandstetter et al."
+        ],
+        "source_url": "https://arxiv.org/abs/2202.03376v3",
+        "pdf_url": "https://arxiv.org/pdf/2202.03376v3",
+        "reason": "Graph message passing, discretization transfer and autoregressive stability.",
+        "sha256": "ba8b573eb50a17284b61d78e04466f5594094ed0a43988f94dbaf9bf7c1f5cae",
+        "pdf_pages": 27,
+        "downloaded_at": "2026-10-24T21:32:02.963278+00:00",
+        "download_url": "https://arxiv.org/pdf/2202.03376v3"
+      },
+      {
+        "short_id": "pinn_grad",
+        "title": "Understanding and mitigating gradient pathologies in physics-informed neural networks",
+        "authors": "Sifan Wang, Yujun Teng, Paris Perdikaris",
+        "venue": "arXiv:2001.04536v1",
+        "file": "pinn_grad_2001.04536v1.pdf",
+        "aliases": [
+          "gradient pathologies paper",
+          "gradient-flow pathologies",
+          "Wang, Teng and Perdikaris"
+        ],
+        "source_url": "https://arxiv.org/abs/2001.04536v1",
+        "pdf_url": "https://arxiv.org/pdf/2001.04536v1",
+        "reason": "PINN training stiffness, gradient imbalance and adaptive loss balancing.",
+        "sha256": "937e4f3610d52f283e124492ec836740dba6cdb0390ff3919a583d25be2b3881",
+        "pdf_pages": 28,
+        "downloaded_at": "2026-10-24T21:32:37.567032+00:00",
+        "download_url": "https://arxiv.org/pdf/2001.04536v1"
+      }
+    ],
+    "evaluation_protocol": "heldout-scientific-rag-v1",
+    "human_reference_reviewed": true,
+    "candidate_status": "HUMAN_REVIEWED_PENDING_FREEZE",
+    "authoring_notes": "Assistant-drafted against version-pinned PDFs. Human review must verify every reference and full cited pages before freezing. Short quotations are location anchors, not exhaustive evidence. No generated RAG answers were inspected while drafting.",
+    "development_exclusion": "All gold sources are among five newly added papers; absent from the historical 63-question development labels.",
+    "reviewer": "project owner (chat)",
+    "reviewed_at": "2026-10-26",
+    "review_sha256": "2b4f46ac546b99da990d052c0e437069c21efb09c4a6f41f920726c4faa50a2b",
+    "reviewed_corpus_sha256": "9e4c8ab4b716d98cda0a41c5641378b8caabc42a63b612e131a521880ed01f54",
+    "review_scope": "Human approval of all 12 question-answer pairs",
+    "evidence_review_scope": "Automated exact quotation, page and source-hash matching passed; independent full-PDF audit not asserted.",
+    "page_metadata_repair": "data/indexes/corpus16_pages_v2/page_repair.json",
+    "prior_reviewed_dataset_sha256": "fe1e0b08ed2bc9d52ff44caf0b06e26f6df6caf466eb788f693d63a0de75e8e6"
+  },
+  "questions": [
+    {
+      "id": "np_fno_kernel",
+      "question": "Explain how the Fourier neural operator (FNO) parameterizes its global integral kernel and combines it with local nonlinear transformations.",
+      "question_type": "single_document",
+      "source_documents": [
+        "fno"
+      ],
+      "ground_truth": "FNO learns a truncated Fourier-space kernel, applies it through Fourier transforms, and combines the resulting global operation with pointwise transformations and nonlinear activations.",
+      "evidence": [
+        {
+          "paper_id": "fno",
+          "pdf_page_number": 5,
+          "quote": "Fourier space",
+          "source_sha256": "6cd2645d4a50d1a61a261529b33747c674d78851bdbe6993b0961f81a17dc6f2"
+        },
+        {
+          "paper_id": "fno",
+          "pdf_page_number": 3,
+          "quote": "local activation functions",
+          "source_sha256": "6cd2645d4a50d1a61a261529b33747c674d78851bdbe6993b0961f81a17dc6f2"
+        }
+      ],
+      "task_category": "mechanism",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_fno_resolution",
+      "question": "In Figure 1 of the FNO paper, what training and evaluation grid sizes demonstrate zero-shot super-resolution, and what are their refinement factors?",
+      "question_type": "single_document",
+      "source_documents": [
+        "fno"
+      ],
+      "ground_truth": "The example trains at 64 by 64 by 20 and evaluates at 256 by 256 by 80: fourfold refinement in each dimension without resolution-specific retraining.",
+      "evidence": [
+        {
+          "paper_id": "fno",
+          "pdf_page_number": 2,
+          "quote": "64 × 64 × 20",
+          "source_sha256": "6cd2645d4a50d1a61a261529b33747c674d78851bdbe6993b0961f81a17dc6f2"
+        },
+        {
+          "paper_id": "fno",
+          "pdf_page_number": 2,
+          "quote": "256 × 256 × 80",
+          "source_sha256": "6cd2645d4a50d1a61a261529b33747c674d78851bdbe6993b0961f81a17dc6f2"
+        }
+      ],
+      "task_category": "numerical",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_deeponet_inputs",
+      "question": "In DeepONet, what information enters the branch and trunk networks, and which sampling locations must remain consistent across input functions?",
+      "question_type": "single_document",
+      "source_documents": [
+        "deeponet"
+      ],
+      "ground_truth": "The branch receives input-function values at shared sensor locations; the trunk receives output evaluation coordinates. Input sensors are fixed across functions, while output locations may vary.",
+      "evidence": [
+        {
+          "paper_id": "deeponet",
+          "pdf_page_number": 3,
+          "quote": "sensor locations",
+          "source_sha256": "4b0bea3d69cbcb044b4e6b754de87ad3dc6efe7e5f2606cb090bca0e00bbad4a"
+        },
+        {
+          "paper_id": "deeponet",
+          "pdf_page_number": 3,
+          "quote": "output locations",
+          "source_sha256": "4b0bea3d69cbcb044b4e6b754de87ad3dc6efe7e5f2606cb090bca0e00bbad4a"
+        }
+      ],
+      "task_category": "architecture",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_deeponet_errors",
+      "question": "Why does the DeepONet paper distinguish universal approximation from successful training and prediction on unseen functions?",
+      "question_type": "single_document",
+      "source_documents": [
+        "deeponet"
+      ],
+      "ground_truth": "Approximation capacity does not ensure optimization succeeds or predictions generalize. The paper separates approximation, optimization and generalization errors, motivating an architecture that addresses practical learning.",
+      "evidence": [
+        {
+          "paper_id": "deeponet",
+          "pdf_page_number": 3,
+          "quote": "optimization error",
+          "source_sha256": "4b0bea3d69cbcb044b4e6b754de87ad3dc6efe7e5f2606cb090bca0e00bbad4a"
+        },
+        {
+          "paper_id": "deeponet",
+          "pdf_page_number": 3,
+          "quote": "generalization error",
+          "source_sha256": "4b0bea3d69cbcb044b4e6b754de87ad3dc6efe7e5f2606cb090bca0e00bbad4a"
+        }
+      ],
+      "task_category": "failure_analysis",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_pino_resolutions",
+      "question": "How does PINO combine supervised examples and equation constraints when their discretization resolutions differ?",
+      "question_type": "single_document",
+      "source_documents": [
+        "pino"
+      ],
+      "ground_truth": "PINO combines coarse-resolution training examples with PDE constraints evaluated at higher resolution to learn an operator. Physics loss supplies information beyond the coarse observed grid.",
+      "evidence": [
+        {
+          "paper_id": "pino",
+          "pdf_page_number": 1,
+          "quote": "coarse-resolution training data",
+          "source_sha256": "bc7fbaddfc6f87d5afeb8af7fe757d2224b30ff0d7e9e8f5be38495f46b9985d"
+        },
+        {
+          "paper_id": "pino",
+          "pdf_page_number": 1,
+          "quote": "higher resolution",
+          "source_sha256": "bc7fbaddfc6f87d5afeb8af7fe757d2224b30ff0d7e9e8f5be38495f46b9985d"
+        }
+      ],
+      "task_category": "mechanism",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_pino_finetune",
+      "question": "What extra optimization does PINO perform at test time, and how does that differ from operator training across a family of PDE instances?",
+      "question_type": "single_document",
+      "source_documents": [
+        "pino"
+      ],
+      "ground_truth": "Operator training learns across instances using available data and equation losses. Test-time refinement fine-tunes the learned operator for one PDE instance using equation loss.",
+      "evidence": [
+        {
+          "paper_id": "pino",
+          "pdf_page_number": 2,
+          "quote": "at test time",
+          "source_sha256": "bc7fbaddfc6f87d5afeb8af7fe757d2224b30ff0d7e9e8f5be38495f46b9985d"
+        },
+        {
+          "paper_id": "pino",
+          "pdf_page_number": 2,
+          "quote": "equation loss",
+          "source_sha256": "bc7fbaddfc6f87d5afeb8af7fe757d2224b30ff0d7e9e8f5be38495f46b9985d"
+        }
+      ],
+      "task_category": "training_vs_inference",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_mp_pde_pushforward",
+      "question": "In Message Passing Neural PDE Solvers, what distribution-shift problem motivates the pushforward trick, and through which unrolled step do gradients propagate?",
+      "question_type": "single_document",
+      "source_documents": [
+        "mp_pde"
+      ],
+      "ground_truth": "Rollouts feed model-generated states back as inputs, unlike ground-truth training states. The reported two-step unroll backpropagates only through the final step to improve stability.",
+      "evidence": [
+        {
+          "paper_id": "mp_pde",
+          "pdf_page_number": 4,
+          "quote": "distribution shift problem",
+          "source_sha256": "ba8b573eb50a17284b61d78e04466f5594094ed0a43988f94dbaf9bf7c1f5cae"
+        },
+        {
+          "paper_id": "mp_pde",
+          "pdf_page_number": 4,
+          "quote": "last unroll step",
+          "source_sha256": "ba8b573eb50a17284b61d78e04466f5594094ed0a43988f94dbaf9bf7c1f5cae"
+        }
+      ],
+      "task_category": "stability",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_mp_pde_bundling",
+      "question": "How does temporal bundling in Message Passing Neural PDE Solvers reduce solver calls and opportunities for autoregressive distribution shift?",
+      "question_type": "single_document",
+      "source_documents": [
+        "mp_pde"
+      ],
+      "ground_truth": "Each call predicts K future timesteps together, reducing calls by a factor of K and reducing how often predicted outputs are fed back into subsequent calls.",
+      "evidence": [
+        {
+          "paper_id": "mp_pde",
+          "pdf_page_number": 4,
+          "quote": "factor of K",
+          "source_sha256": "ba8b573eb50a17284b61d78e04466f5594094ed0a43988f94dbaf9bf7c1f5cae"
+        },
+        {
+          "paper_id": "mp_pde",
+          "pdf_page_number": 4,
+          "quote": "temporal bundling trick",
+          "source_sha256": "ba8b573eb50a17284b61d78e04466f5594094ed0a43988f94dbaf9bf7c1f5cae"
+        }
+      ],
+      "task_category": "numerical_reasoning",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_pinn_grad_failure",
+      "question": "According to Understanding and mitigating gradient pathologies in physics-informed neural networks, how does stiffness create a training failure across loss terms?",
+      "question_type": "single_document",
+      "source_documents": [
+        "pinn_grad"
+      ],
+      "ground_truth": "Stiff gradient-flow dynamics produce unequal backpropagated gradient magnitudes across loss terms. Optimizing the composite loss can therefore neglect constraints whose gradients are comparatively small.",
+      "evidence": [
+        {
+          "paper_id": "pinn_grad",
+          "pdf_page_number": 2,
+          "quote": "gradient flow dynamics",
+          "source_sha256": "937e4f3610d52f283e124492ec836740dba6cdb0390ff3919a583d25be2b3881"
+        },
+        {
+          "paper_id": "pinn_grad",
+          "pdf_page_number": 2,
+          "quote": "back-propagated gradients",
+          "source_sha256": "937e4f3610d52f283e124492ec836740dba6cdb0390ff3919a583d25be2b3881"
+        }
+      ],
+      "task_category": "failure_analysis",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_pinn_grad_weighting",
+      "question": "In Algorithm 1 of the gradient pathologies paper, which gradient statistics determine the adaptive loss weights and how are those weights smoothed?",
+      "question_type": "single_document",
+      "source_documents": [
+        "pinn_grad"
+      ],
+      "ground_truth": "The instantaneous weight compares the maximum PDE-residual gradient magnitude with the mean data-term gradient magnitude. A moving-average update smooths the weight before the parameter update.",
+      "evidence": [
+        {
+          "paper_id": "pinn_grad",
+          "pdf_page_number": 10,
+          "quote": "moving average",
+          "source_sha256": "937e4f3610d52f283e124492ec836740dba6cdb0390ff3919a583d25be2b3881"
+        },
+        {
+          "paper_id": "pinn_grad",
+          "pdf_page_number": 10,
+          "quote": "mean of",
+          "source_sha256": "937e4f3610d52f283e124492ec836740dba6cdb0390ff3919a583d25be2b3881"
+        }
+      ],
+      "task_category": "derivation",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_cross_operators",
+      "question": "Compare FNO and DeepONet in how they represent an input function and produce evaluations of an output function.",
+      "question_type": "cross_document",
+      "source_documents": [
+        "fno",
+        "deeponet"
+      ],
+      "ground_truth": "FNO transforms discretized function features using learned Fourier kernels. DeepONet encodes sampled input values in a branch and combines them with trunk features of output coordinates.",
+      "evidence": [
+        {
+          "paper_id": "fno",
+          "pdf_page_number": 5,
+          "quote": "Fourier space",
+          "source_sha256": "6cd2645d4a50d1a61a261529b33747c674d78851bdbe6993b0961f81a17dc6f2"
+        },
+        {
+          "paper_id": "deeponet",
+          "pdf_page_number": 3,
+          "quote": "branch net",
+          "source_sha256": "4b0bea3d69cbcb044b4e6b754de87ad3dc6efe7e5f2606cb090bca0e00bbad4a"
+        },
+        {
+          "paper_id": "deeponet",
+          "pdf_page_number": 3,
+          "quote": "trunk-net",
+          "source_sha256": "4b0bea3d69cbcb044b4e6b754de87ad3dc6efe7e5f2606cb090bca0e00bbad4a"
+        }
+      ],
+      "task_category": "cross_document",
+      "reference_status": "human_reviewed_self_declared"
+    },
+    {
+      "id": "np_cross_optimization",
+      "question": "Compare PINO test-time refinement with the adaptive loss weighting in the gradient pathologies paper: what is being adapted and from which information?",
+      "question_type": "cross_document",
+      "source_documents": [
+        "pino",
+        "pinn_grad"
+      ],
+      "ground_truth": "PINO refines a learned operator for one instance using equation loss. Gradient-pathology annealing balances composite PINN loss terms using statistics of their backpropagated parameter gradients.",
+      "evidence": [
+        {
+          "paper_id": "pino",
+          "pdf_page_number": 2,
+          "quote": "fine-tune",
+          "source_sha256": "bc7fbaddfc6f87d5afeb8af7fe757d2224b30ff0d7e9e8f5be38495f46b9985d"
+        },
+        {
+          "paper_id": "pinn_grad",
+          "pdf_page_number": 10,
+          "quote": "gradient statistics",
+          "source_sha256": "937e4f3610d52f283e124492ec836740dba6cdb0390ff3919a583d25be2b3881"
+        }
+      ],
+      "task_category": "cross_document",
+      "reference_status": "human_reviewed_self_declared"
+    }
+  ]
+}
